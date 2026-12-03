@@ -149,11 +149,18 @@
     return null;
   }
 
+  /* Scoped keep completions only belong to their originating round.
+   * Legacy unscoped records retain timestamp-based semantics. */
+  function belongsToRound(id, roundTs) {
+    var p = id.split(":");
+    return p[0] !== "keep" || p.length !== 4 || Number(p[2]) === roundTs;
+  }
+
   /* Dimensions brightened during this result: anything finished since sinceTs. */
   function actedDims(ids, done, sinceTs) {
     var out = [];
     ids.forEach(function (id) {
-      if (done[id] && done[id] >= sinceTs) {
+      if (done[id] && done[id] >= sinceTs && belongsToRound(id, sinceTs)) {
         var d = id.split(":")[1];
         if (DIMS.indexOf(d) >= 0 && out.indexOf(d) < 0) out.push(d);
       }
@@ -210,7 +217,7 @@
     var actions = [], expeditions = [];
     Object.keys(done).forEach(function (id) {
       var t = done[id];
-      if (t >= prev.ts && t < cur.ts) {
+      if (t >= prev.ts && t < cur.ts && belongsToRound(id, prev.ts)) {
         if (id.indexOf("x:") === 0) expeditions.push(id); else actions.push(id);
       }
     });

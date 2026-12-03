@@ -74,11 +74,37 @@
     if (generation === records.generation()) return true;
     resetAfterClear(); return false;
   }
-  function ensureWeek() {
+  // A retest does not change the deletion generation. Refresh stale results
+  // without interrupting a quiz in progress.
+  function syncLatestResult() {
     if (!ensureGeneration()) return false;
-    if (!state.result || lastWeek === null) return false;
-    if (lastWeek === S.weeklyStart(state.result.ts, Date.now())) return true;
-    rerenderKeepingScroll(); return false;
+    if (state.view === "quiz" || state.view === "teaser") return true;
+    var latest = getJSON("result", state.result);
+    if ((latest && latest.ts) === (state.result && state.result.ts)) return true;
+    state.result = latest;
+    lastMap = null; lastWeek = null;
+    store.history = getJSON("history", store.history);
+    store.period = S.normPeriod(getJSON("period", store.period));
+    if (state.view === "result" && latest) renderResult();
+    else renderIntro();
+    return false;
+  }
+  function ensureAssignment(g, round, week, id, expedition) {
+    if (!syncLatestResult() || state.view !== "result" || generation !== g ||
+        !state.result || state.result.ts !== round) return false;
+    if (week !== S.weeklyStart(round, Date.now())) {
+      rerenderKeepingScroll(); return false;
+    }
+    store.done = getJSON("done", store.done);
+    var valid;
+    if (expedition) {
+      var exp = S.expeditionFor(state.result.scores, store.done, week);
+      valid = exp && exp.id === id;
+    } else {
+      valid = S.actionListFor(state.result.scores, store.done, week, round).items.some(function (it) { return it.id === id; });
+    }
+    if (!valid) rerenderKeepingScroll();
+    return !!valid;
   }
   loadRecords();
 
@@ -138,7 +164,10 @@
     views.intro.innerHTML = html;
     document.getElementById("btn-start").addEventListener("click", startQuiz);
     var resume = document.getElementById("btn-resume");
-    if (resume) resume.addEventListener("click", function () { if (ensureGeneration()) { renderResult(); show("result"); } });
+    if (resume) resume.addEventListener("click", function () {
+      syncLatestResult();
+      if (state.view === "intro" && state.result) { renderResult(); show("result"); }
+    });
     show("intro");
   }
 
@@ -213,6 +242,8 @@
     if (!ensureGeneration()) return;
     var r = computeResult(state.answers);
     store.history = getJSON("history", store.history);
+    var latest = getJSON("result", state.result);
+    if (latest) store.history = S.historyWith(store.history, latest);
     var previous = store.history[store.history.length - 1];
     state.result = {
       animal: r.animal, scores: r.scores, near: r.near,
@@ -249,9 +280,11 @@
     var r = state.result;
     if (!r) { renderIntro(); return; }
     var a = S.resultCopy(r);
-    var loc = state.locale;
+    var loc = state.locale, renderedGeneration = generation;
     store.done = getJSON("done", store.done);
     store.notes = getJSON("notes", store.notes);
+    store.history = S.historyWith(getJSON("history", store.history), r);
+    store.period = S.normPeriod(getJSON("period", store.period));
     var cycle = S.weeklyStart(r.ts, Date.now());
     lastWeek = cycle;
     clearTimeout(weekTimer);
@@ -345,26 +378,32 @@
 
     views.result.innerHTML = html;
     window.INFOVORE_MAP.animate(document.getElementById("map-frame"));
+    var artBox = document.getElementById("animal-art");
     loadArt(r.animal, function (img) {
-      var box = document.getElementById("animal-art");
-      if (box && img) { box.appendChild(img); box.classList.add("has-art"); }
+      if (artBox && artBox === document.getElementById("animal-art") && img) {
+        artBox.appendChild(img); artBox.classList.add("has-art");
+      }
     });
     document.getElementById("btn-share").addEventListener("click", function () { downloadCard(a, r); });
     document.getElementById("btn-share-system").addEventListener("click", function () { systemShare(a, r); });
     document.getElementById("btn-copy").addEventListener("click", function (ev) { copyCaption(a, r, ev.target); });
     if (report) document.getElementById("btn-mig-card").addEventListener("click", function () { downloadMigrationCard(prev, r, report); });
     views.result.querySelectorAll("input[data-item]").forEach(function (cb) {
-      cb.addEventListener("change", function () { setDone(cb.getAttribute("data-item"), cb.checked); });
+      cb.addEventListener("change", function () {
+        setDone(renderedGeneration, r.ts, cycle, cb.getAttribute("data-item"), cb.checked, false);
+      });
     });
     var expBtn = document.getElementById("btn-exp-done");
-    if (expBtn) expBtn.addEventListener("click", function () { setDone(expBtn.getAttribute("data-item"), expBtn.getAttribute("data-done") !== "1"); });
+    if (expBtn) expBtn.addEventListener("click", function () {
+      setDone(renderedGeneration, r.ts, cycle, expBtn.getAttribute("data-item"), expBtn.getAttribute("data-done") !== "1", true);
+    });
     var note = document.getElementById("exp-note");
     if (note) note.addEventListener("input", function () {
-      if (!ensureWeek()) return;
-      store.notes = getJSON("notes", store.notes);
       var id = note.getAttribute("data-item");
+      if (!ensureAssignment(renderedGeneration, r.ts, cycle, id, true) || !store.done[id]) return;
+      store.notes = getJSON("notes", store.notes);
       if (note.value.trim()) store.notes[id] = note.value.slice(0, 280); else delete store.notes[id];
-      setJSON("notes", store.notes);
+      if (syncLatestResult()) setJSON("notes", store.notes);
     });
     var period = document.getElementById("sel-period");
     if (period) period.addEventListener("change", function () {
@@ -377,16 +416,17 @@
   }
 
   function rerenderKeepingScroll() {
-    if (!ensureGeneration()) return;
+    if (!syncLatestResult() || state.view !== "result") return;
     var y = window.scrollY;
     renderResult();
     window.scrollTo(0, y);
   }
-  function setDone(id, on) {
-    if (!ensureWeek()) return;
-    store.done = getJSON("done", store.done);
-    if (on) store.done[id] = Math.max(Date.now(), lastWeek); else delete store.done[id];
-    if (setJSON("done", store.done)) rerenderKeepingScroll();
+  function setDone(g, round, week, id, on, expedition) {
+    if (!ensureAssignment(g, round, week, id, expedition)) return;
+    if (on) {
+      if (!store.done[id]) store.done[id] = Math.max(Date.now(), week);
+    } else delete store.done[id];
+    if (syncLatestResult() && setJSON("done", store.done)) rerenderKeepingScroll();
   }
   function clearAll() {
     if (!window.confirm(t("retest.clearConfirm"))) return;
@@ -729,7 +769,7 @@
     if (state.view === "intro") renderIntro();
     else if (state.view === "quiz") renderQuestion();
     else if (state.view === "teaser") renderTeaser();
-    else if (state.view === "result" && ensureGeneration()) { renderResult(); show("result"); }
+    else if (state.view === "result" && syncLatestResult()) { renderResult(); show("result"); }
   }
   document.getElementById("lang-zh").addEventListener("click", function () { setLocale("zh"); });
   document.getElementById("lang-en").addEventListener("click", function () { setLocale("en"); });
@@ -737,9 +777,15 @@
   window.addEventListener("storage", function (event) {
     if (event.key === null) resetAfterClear();
     else if (event.key === "infovore.generation") ensureGeneration();
+    else {
+      var prefix = generation ? "infovore.records." + generation + "." : "infovore.";
+      if (event.key === prefix + "result" || event.key === prefix + "history") {
+        if (syncLatestResult() && state.view === "result" && event.key === prefix + "history") rerenderKeepingScroll();
+      }
+    }
   });
   function refreshOnReturn() {
-    if (ensureGeneration() && state.view === "result" && lastWeek !== S.weeklyStart(state.result.ts, Date.now())) rerenderKeepingScroll();
+    if (syncLatestResult() && state.view === "result" && lastWeek !== S.weeklyStart(state.result.ts, Date.now())) rerenderKeepingScroll();
   }
   window.addEventListener("focus", refreshOnReturn);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshOnReturn(); });

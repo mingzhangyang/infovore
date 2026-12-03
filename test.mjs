@@ -245,6 +245,10 @@ assert(keep0 !== keep1 && !keeps[keep1] && S.actedDims(Object.keys(keeps), keeps
 keeps[keep1] = w1 + D; delete keeps[keep1];
 assert(keeps[keep0] === w0 + D && S.migrationReport({ animal: "otter", scores: high, ts: w0 }, { animal: "otter", scores: high, ts: w1 }, keeps, 30).actions.includes(keep0), "second-round toggle preserves earlier activity");
 assert(S.findItem(keep0).zh && S.findItem(keep0).en, "keep history resolves bilingual label");
+const misdatedKeep = { [keep0]: w1 + D };
+assert(S.actedDims([keep0], misdatedKeep, w1).length === 0 &&
+  !S.migrationReport({ animal: "otter", scores: high, ts: w1 }, { animal: "otter", scores: high, ts: w1 + 2 * D }, misdatedKeep, 30).actions.includes(keep0),
+  "scoped keep from an earlier round cannot count in a later round even with a later timestamp");
 assert(S.normalizeKeepCompletions({ "keep:breadth": w0 + D }, [{ts: w0}])[keep0] === w0 + D, "old keep record migrates to its assignment");
 const memory = new Map();
 const storage = { getItem: k => memory.get(k) ?? null, setItem: (k,v) => memory.set(k,v), removeItem: k => memory.delete(k) };

@@ -34,7 +34,11 @@ function openTab(S, data, storage, clock) {
     getElementById(id) {
       if (staticNodes.has(id)) return staticNodes.get(id);
       if (![...staticNodes.values()].some(n => n.innerHTML.includes('id="' + id + '"'))) return null;
-      if (!dynamic.has(id)) dynamic.set(id, node());
+      if (!dynamic.has(id)) {
+        const html = [...staticNodes.values()].map(n => n.innerHTML).join("");
+        const tag = html.match(new RegExp('<[^>]+id="' + id + '"[^>]*>'))[0];
+        dynamic.set(id, node(Object.fromEntries([...tag.matchAll(/(data-[\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]))));
+      }
       return dynamic.get(id);
     }
   };
@@ -48,7 +52,7 @@ function openTab(S, data, storage, clock) {
   vm.runInNewContext(source, { window, document, localStorage: storage, navigator: { language: "en" },
     Date: FakeDate, Image: class {}, setTimeout() { return 1; }, clearTimeout() {} });
   const view = name => staticNodes.get("view-" + name);
-  return { view, events,
+  return { view, events, element: id => document.getElementById(id),
     click(id) { const el = document.getElementById(id); el.handlers.click({ target: el }); },
     answer(opt) { const el = view("quiz").querySelectorAll(".option").find(n => n.getAttribute("data-opt") === opt); el.handlers.click(); },
     actions() { return view("result").querySelectorAll("input[data-item]"); }
@@ -87,4 +91,49 @@ export function runAppRegressions({ S, data, assert, fallback, fallbackAnswers, 
   c.click("btn-start");
   for (let i = 0; i < 32; i++) { c.answer(fallbackAnswers[i]); if (i === 9 || i === 19) c.click("btn-teaser-next"); }
   assert(records.read(records.generation(), "history", []).length === 1 && !c.view("result").hidden, "fresh quiz after clear creates only a new history entry");
+
+  function retake(tab, answers) {
+    tab.click("btn-retake");
+    for (let i = 0; i < answers.length; i++) {
+      tab.answer(answers[i]); if (i === 9 || i === 19) tab.click("btn-teaser-next");
+    }
+  }
+  const g = records.generation(), first = records.read(g, "result", null);
+  const e = openTab(S, data, storage, clock), f = openTab(S, data, storage, clock);
+  e.click("btn-resume"); f.click("btn-resume");
+  clock.now = first.ts + 10;
+  const completed = e.actions()[0], completedId = completed.getAttribute("data-item");
+  completed.checked = true; completed.handlers.change();
+  const oldChecked = e.actions().find(n => n.getAttribute("data-item") === completedId);
+  const oldUnchecked = e.actions().find(n => !n.checked);
+  e.click("btn-exp-done");
+  const oldNote = e.element("exp-note"), oldExpId = oldNote.getAttribute("data-item");
+  oldNote.value = "previous reflection"; oldNote.handlers.input();
+  clock.now += 10; retake(f, fallbackAnswers);
+  const second = records.read(g, "result", null);
+  const before = records.read(g, "done", {});
+  oldChecked.checked = false; oldChecked.handlers.change(); // no storage event
+  assert(JSON.stringify(records.read(g, "done", {})) === JSON.stringify(before) &&
+    S.migrationReport(first, second, before, 30).actions.includes(completedId), "stale pre-event undo preserves earlier action and migration history");
+  assert(!e.actions().some(n => n.getAttribute("data-item") === completedId), "stale result refreshes to the latest assignment");
+  oldUnchecked.checked = true; oldUnchecked.handlers.change(); // old closure after refresh
+  oldNote.value = "overwritten"; oldNote.handlers.input();
+  assert(JSON.stringify(records.read(g, "done", {})) === JSON.stringify(before) &&
+    records.read(g, "notes", {})[oldExpId] === "previous reflection", "old callbacks cannot modify the new round or previous reflection");
+  const current = e.actions()[0], currentId = current.getAttribute("data-item");
+  current.checked = true; current.handlers.change();
+  assert(records.read(g, "done", {})[currentId] >= second.ts, "fresh result action still works");
+  const highAnswers = "aaaaacaaaacbbadbaaaaacaaaaacaaab".split("");
+  clock.now += 10; retake(f, highAnswers);
+  e.events.storage({ key: "infovore.records." + g + ".result" });
+  const oldKeep = e.actions()[0], oldKeepId = oldKeep.getAttribute("data-item");
+  assert(oldKeepId.startsWith("keep:"), "storage event refreshes stale result to all-high keep list");
+  clock.now += 10; retake(f, highAnswers);
+  e.events.focus();
+  const newKeep = e.actions()[0];
+  oldKeep.checked = true; oldKeep.handlers.change();
+  assert(!records.read(g, "done", {})[oldKeepId] &&
+    newKeep.getAttribute("data-item") !== oldKeepId, "focus refresh and old keep callback cannot credit newer round");
+  newKeep.checked = true; newKeep.handlers.change();
+  assert(!!records.read(g, "done", {})[newKeep.getAttribute("data-item")], "current-round keep remains writable");
 }
