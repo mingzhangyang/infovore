@@ -162,7 +162,7 @@ assert(S.expeditionFor(lop, expAll, 1000) === null, "expedition: none left retur
 assert(S.actedDims(["a:breadth:1", "x:reach:2", "a:depth:1"], { "a:breadth:1": 1500, "x:reach:2": 2000, "a:depth:1": 10 }, 1000).join() === "breadth,reach",
   "acted dimensions: only items finished since this result");
 const legacy = S.migrateLegacyActions({ "1000:breadth:act:0": 1, "1000:depth:act:1": 1, "1000:reach:keep:0": 1, "junk": 1 });
-assert(legacy["a:breadth:1"] === 1001 && legacy["a:depth:2"] === 1001 && legacy["keep:reach"] === 1001 && Object.keys(legacy).length === 3,
+assert(legacy["a:breadth:1"] === 1001 && legacy["a:depth:2"] === 1001 && legacy["keep:reach:1000:1000"] === 1001 && Object.keys(legacy).length === 3,
   "v1 check-offs migrate to stable ids and still count for that result");
 
 /* ---------- re-assessment & migration report ---------- */
@@ -227,6 +227,46 @@ console.log("copy:");
 assert(/示意|占位/.test(UI.zh.result.rarity) && /illustrative|placeholder/i.test(UI.en.result.rarity),
   "rarity copy is marked illustrative until calibration (zh + en)");
 assert(!/只占/.test(UI.zh.share.caption) && !/only \{pct\}/i.test(UI.en.share.caption), "share caption no longer states rarity as fact");
+
+console.log("weekly / keep / privacy regressions:");
+const w0 = t0, w1 = w0 + 7 * D;
+const weekDone = { "a:breadth:1": w0 + D, "x:breadth:1": w0 + D };
+assert(S.weeklyStart(w0, w1 - 1) === w0 && S.weeklyStart(w0, w1) === w1 && S.weeklyStart(w0, w0 + 21 * D) === w0 + 21 * D, "weekly boundaries anchored to assessment");
+assert(S.actionListFor(lop, weekDone, w0).items[0].id === "a:breadth:1" && S.expeditionFor(lop, weekDone, w0).id === "x:breadth:1", "completed assignments stay visible within the week");
+assert(!S.actionListFor(lop, weekDone, w1).items.some(it => it.id === "a:breadth:1") && S.expeditionFor(lop, weekDone, w1).id === "x:breadth:2", "completed assignments retire in the next week without retest");
+const high = computeResult("aaaaacaaaacbbadbaaaaacaaaaacaaab".split("")).scores;
+assert(DIMENSIONS.every(d => high[d] >= 65), "reachable all-high assessment fixture");
+const keep0 = S.actionListFor(high, {}, w0).items[0].id;
+const keep1 = S.actionListFor(high, {}, w1).items[0].id;
+const keepNextWeek = S.actionListFor(high, {}, w1, w0).items[0].id;
+assert(keepNextWeek !== keep1 && keepNextWeek !== keep0, "keep IDs distinguish both assessment and week, including a retest at a week boundary");
+const keeps = { [keep0]: w0 + D };
+assert(keep0 !== keep1 && !keeps[keep1] && S.actedDims(Object.keys(keeps), keeps, w1).length === 0, "new keep assignment starts unchecked");
+keeps[keep1] = w1 + D; delete keeps[keep1];
+assert(keeps[keep0] === w0 + D && S.migrationReport({ animal: "otter", scores: high, ts: w0 }, { animal: "otter", scores: high, ts: w1 }, keeps, 30).actions.includes(keep0), "second-round toggle preserves earlier activity");
+assert(S.findItem(keep0).zh && S.findItem(keep0).en, "keep history resolves bilingual label");
+assert(S.normalizeKeepCompletions({ "keep:breadth": w0 + D }, [{ts: w0}])[keep0] === w0 + D, "old keep record migrates to its assignment");
+const memory = new Map();
+const storage = { getItem: k => memory.get(k) ?? null, setItem: (k,v) => memory.set(k,v), removeItem: k => memory.delete(k) };
+const tabA = S.localRecords(storage), tabB = S.localRecords(storage);
+const genA = tabA.generation();
+tabA.write(genA, "done", weekDone); tabA.write(genA, "history", [changedPrev]); tabA.write(genA, "result", changedPrev);
+const genB = tabB.clear();
+assert(genB !== genA && !tabA.write(genA, "done", weekDone) && !tabA.write(genA, "history", [changedPrev]) && !tabA.write(genA, "result", changedPrev), "stale tab cannot restore deletion via action or retest");
+assert(tabB.read(genB, "done", null) === null && tabB.read(genB, "history", null) === null && tabB.read(genB, "result", null) === null && !memory.has("infovore.history"), "deleted generation stays empty");
+assert(tabA.write(genB, "history", [changedCur]) && tabB.read(genB, "history", []).length === 1, "fresh generation accepts new assessments");
+const interleaved = { ...storage, setItem(k,v) { if (k.endsWith(".done")) tabB.clear(); storage.setItem(k,v); } };
+const racing = S.localRecords(interleaved), oldGen = racing.generation();
+assert(!racing.write(oldGen, "done", weekDone) && !memory.has("infovore.records." + oldGen + ".done"), "clear during write removes the stale generation write");
+const fallbackAnswers = Array(32).fill("c"); [3,9,12].forEach(i => fallbackAnswers[i] = "a"); fallbackAnswers[15] = "b";
+const fallback = computeResult(fallbackAnswers), fallbackCopy = S.resultCopy(fallback);
+assert(fallback.animal === "otter" && S.isLowProfile(fallback.scores), "reachable low Otter fixture");
+for (const loc of ["zh", "en"]) {
+  assert(["map_shape","verdict","strengths","blindspot","first_step"].every(f => fallbackCopy[f][loc] && fallbackCopy[f][loc] !== ANIMALS.otter[f][loc]), "low Otter uses coherent distinct copy in " + loc);
+}
+assert(S.resultCopy({ animal: "otter", scores: {breadth:55,depth:55,novelty:55,dissent:55,reach:55} }) === ANIMALS.otter, "ordinary Otter copy unchanged");
+const { runAppRegressions } = await import("./test-app.mjs");
+runAppRegressions({ S, data: require("./data.js"), assert, fallback, fallbackAnswers, t0 });
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

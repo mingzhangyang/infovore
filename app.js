@@ -37,21 +37,50 @@
    *   period   retest reminder period in days (30/60/90)
    *   locale   zh | en
    * (v1's "actions" key is migrated into "done" once, then removed.) */
-  var KEYS = ["result", "history", "done", "notes", "period", "actions"];
-  function getJSON(key, fallback) {
-    try { var v = localStorage.getItem("infovore." + key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+  var storage = null;
+  try { storage = localStorage; } catch (e) {}
+  var records = S.localRecords(storage), generation = records.generation();
+  var store, lastMap = null, lastWeek = null, weekTimer;
+  function getJSON(key, fallback) { return records.read(generation, key, fallback); }
+  function setJSON(key, val) {
+    if (records.write(generation, key, val)) return true;
+    resetAfterClear(); return false;
   }
-  function setJSON(key, val) { try { localStorage.setItem("infovore." + key, JSON.stringify(val)); } catch (e) {} }
-  function removeKey(key) { try { localStorage.removeItem("infovore." + key); } catch (e) {} }
-
-  state.result = getJSON("result", null);
-  if (state.result && !(state.result.scores && state.result.animal && state.result.ts)) state.result = null;
-  var store = { done: getJSON("done", {}), notes: getJSON("notes", {}), history: getJSON("history", []),
-    period: S.normPeriod(getJSON("period", 30)) };
-  var legacy = getJSON("actions", null);
-  if (legacy) { store.done = S.migrateLegacyActions(legacy, store.done); setJSON("done", store.done); removeKey("actions"); }
-  if (state.result) { store.history = S.historyWith(store.history, state.result); setJSON("history", store.history); }
-  var lastMap = null; // {ts, levels} of the last rendered map, for the brighten animation
+  function loadRecords() {
+    state.result = getJSON("result", null);
+    if (state.result && !(state.result.scores && state.result.animal && state.result.ts)) state.result = null;
+    store = { done: getJSON("done", {}), notes: getJSON("notes", {}), history: getJSON("history", []),
+      period: S.normPeriod(getJSON("period", 30)) };
+    if (state.result) {
+      store.history = S.historyWith(store.history, state.result);
+      records.write(generation, "history", store.history);
+    }
+    var original = JSON.stringify(store.done), legacy = getJSON("actions", null);
+    if (legacy) store.done = S.migrateLegacyActions(legacy, store.done);
+    store.done = S.normalizeKeepCompletions(store.done, store.history);
+    if (legacy || JSON.stringify(store.done) !== original) {
+      if (records.write(generation, "done", store.done) && legacy) records.remove(generation, "actions");
+    }
+  }
+  function resetAfterClear() {
+    generation = records.generation();
+    state.idx = 0; state.answers = []; state.teaserAfter = 0;
+    lastMap = null; lastWeek = null;
+    loadRecords();
+    views.result.innerHTML = ""; views.quiz.innerHTML = ""; views.teaser.innerHTML = "";
+    renderIntro();
+  }
+  function ensureGeneration() {
+    if (generation === records.generation()) return true;
+    resetAfterClear(); return false;
+  }
+  function ensureWeek() {
+    if (!ensureGeneration()) return false;
+    if (!state.result || lastWeek === null) return false;
+    if (lastWeek === S.weeklyStart(state.result.ts, Date.now())) return true;
+    rerenderKeepingScroll(); return false;
+  }
+  loadRecords();
 
   function t(path) {
     var node = UI[state.locale];
@@ -84,6 +113,7 @@
   };
   function show(view) {
     state.view = view;
+    if (view !== "result") clearTimeout(weekTimer);
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== view; });
     document.documentElement.lang = state.locale === "zh" ? "zh-CN" : "en";
     document.getElementById("lang-zh").classList.toggle("active", state.locale === "zh");
@@ -108,11 +138,12 @@
     views.intro.innerHTML = html;
     document.getElementById("btn-start").addEventListener("click", startQuiz);
     var resume = document.getElementById("btn-resume");
-    if (resume) resume.addEventListener("click", function () { renderResult(); show("result"); });
+    if (resume) resume.addEventListener("click", function () { if (ensureGeneration()) { renderResult(); show("result"); } });
     show("intro");
   }
 
   function startQuiz() {
+    if (!ensureGeneration()) return;
     state.idx = 0;
     state.answers = [];
     renderQuestion();
@@ -179,14 +210,17 @@
   }
 
   function finish() {
+    if (!ensureGeneration()) return;
     var r = computeResult(state.answers);
+    store.history = getJSON("history", store.history);
+    var previous = store.history[store.history.length - 1];
     state.result = {
       animal: r.animal, scores: r.scores, near: r.near,
-      answers: state.answers.slice(), ts: Date.now()
+      answers: state.answers.slice(), ts: Math.max(Date.now(), previous ? previous.ts + 1 : 0)
     };
-    setJSON("result", state.result);
+    if (!setJSON("result", state.result)) return;
     store.history = S.historyWith(store.history, state.result);
-    setJSON("history", store.history);
+    if (!setJSON("history", store.history)) return;
     renderResult();
     show("result");
   }
@@ -214,10 +248,17 @@
   function renderResult() {
     var r = state.result;
     if (!r) { renderIntro(); return; }
-    var a = ANIMALS[r.animal];
+    var a = S.resultCopy(r);
     var loc = state.locale;
-    var list = S.actionListFor(r.scores, store.done, r.ts);
-    var exp = S.expeditionFor(r.scores, store.done, r.ts);
+    store.done = getJSON("done", store.done);
+    store.notes = getJSON("notes", store.notes);
+    var cycle = S.weeklyStart(r.ts, Date.now());
+    lastWeek = cycle;
+    clearTimeout(weekTimer);
+    weekTimer = setTimeout(function () { if (state.view === "result" && ensureGeneration()) rerenderKeepingScroll(); },
+      Math.max(1, cycle + 7 * S.DAY - Date.now()));
+    var list = S.actionListFor(r.scores, store.done, cycle, r.ts);
+    var exp = S.expeditionFor(r.scores, store.done, cycle);
     var acted = S.actedDims(Object.keys(store.done), store.done, r.ts);
     var levels = {};
     DIMS.forEach(function (d) { levels[d] = S.mapLevel(r.scores[d], acted.indexOf(d) >= 0); });
@@ -264,7 +305,7 @@
     /* analysis: strongest / weakest, then each dimension's band reading */
     var desc = S.sortedDims(r.scores, false), asc = S.sortedDims(r.scores, true);
     html += '<div class="card"><h2>' + esc(t("analysis.title")) + "</h2>";
-    html += '<p class="analysis-line">' + esc(fmt(ANALYSIS.templates.strongest[loc], { dim: t("dims." + desc[0]), score: r.scores[desc[0]] })) + "</p>";
+    html += '<p class="analysis-line">' + esc(fmt((a.strongest || ANALYSIS.templates.strongest)[loc], { dim: t("dims." + desc[0]), score: r.scores[desc[0]] })) + "</p>";
     html += '<p class="analysis-line">' + esc(fmt(ANALYSIS.templates.weakest[loc], { dim: t("dims." + asc[0]), score: r.scores[asc[0]] })) + "</p>";
     html += '<h3 class="sub">' + esc(t("result.dimsTitle")) + "</h3>";
     DIMS.forEach(function (d) {
@@ -319,35 +360,41 @@
     if (expBtn) expBtn.addEventListener("click", function () { setDone(expBtn.getAttribute("data-item"), expBtn.getAttribute("data-done") !== "1"); });
     var note = document.getElementById("exp-note");
     if (note) note.addEventListener("input", function () {
+      if (!ensureWeek()) return;
+      store.notes = getJSON("notes", store.notes);
       var id = note.getAttribute("data-item");
       if (note.value.trim()) store.notes[id] = note.value.slice(0, 280); else delete store.notes[id];
       setJSON("notes", store.notes);
     });
     var period = document.getElementById("sel-period");
     if (period) period.addEventListener("change", function () {
-      store.period = S.normPeriod(period.value); setJSON("period", store.period); rerenderKeepingScroll();
+      if (!ensureGeneration()) return;
+      store.period = S.normPeriod(period.value);
+      if (setJSON("period", store.period)) rerenderKeepingScroll();
     });
     document.getElementById("btn-retake").addEventListener("click", startQuiz);
     document.getElementById("btn-clear").addEventListener("click", clearAll);
   }
 
   function rerenderKeepingScroll() {
+    if (!ensureGeneration()) return;
     var y = window.scrollY;
     renderResult();
     window.scrollTo(0, y);
   }
   function setDone(id, on) {
-    if (on) store.done[id] = Date.now(); else delete store.done[id];
-    setJSON("done", store.done);
-    rerenderKeepingScroll();
+    if (!ensureWeek()) return;
+    store.done = getJSON("done", store.done);
+    if (on) store.done[id] = Math.max(Date.now(), lastWeek); else delete store.done[id];
+    if (setJSON("done", store.done)) rerenderKeepingScroll();
   }
   function clearAll() {
     if (!window.confirm(t("retest.clearConfirm"))) return;
-    KEYS.forEach(removeKey);
-    store = { done: {}, notes: {}, history: [], period: 30 };
-    state.result = null;
-    lastMap = null;
-    renderIntro();
+    if (records.clear() === null) {
+      window.alert(state.locale === "zh" ? "无法清除本地记录，请检查浏览器存储权限后重试。" : "Could not clear local records. Check browser storage permissions and try again.");
+      return;
+    }
+    resetAfterClear();
   }
 
   function expeditionHtml(exp, r) {
@@ -554,7 +601,7 @@
 
       var byChar = loc === "zh";
       /* verdict: up to 3 lines, shrinking from 44px to 36px before ellipsizing */
-      var verdictText = lowOtter(r) ? t("share.lowProfileVerdict") : firstSentence(a.verdict[loc], loc);
+      var verdictText = firstSentence(a.verdict[loc], loc);
       ctx.fillStyle = "#2b2620";
       var v = fitText(ctx, verdictText, function (px) { return px + "px Georgia, 'Songti SC', serif"; },
         [42, 38, 35], 900, 3, byChar);
@@ -682,10 +729,20 @@
     if (state.view === "intro") renderIntro();
     else if (state.view === "quiz") renderQuestion();
     else if (state.view === "teaser") renderTeaser();
-    else if (state.view === "result") { renderResult(); show("result"); }
+    else if (state.view === "result" && ensureGeneration()) { renderResult(); show("result"); }
   }
   document.getElementById("lang-zh").addEventListener("click", function () { setLocale("zh"); });
   document.getElementById("lang-en").addEventListener("click", function () { setLocale("en"); });
+
+  window.addEventListener("storage", function (event) {
+    if (event.key === null) resetAfterClear();
+    else if (event.key === "infovore.generation") ensureGeneration();
+  });
+  function refreshOnReturn() {
+    if (ensureGeneration() && state.view === "result" && lastWeek !== S.weeklyStart(state.result.ts, Date.now())) rerenderKeepingScroll();
+  }
+  window.addEventListener("focus", refreshOnReturn);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshOnReturn(); });
 
   /* map art loads in the background; redraw the result once it's in */
   window.INFOVORE_MAP.preload(function () { if (state.view === "result") rerenderKeepingScroll(); });

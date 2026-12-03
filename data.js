@@ -35,7 +35,7 @@
       "result": {
         "youAre": "你的信息动物是",
         "rarity": "示意稀有度 {pct}%（占位数字，待真实数据校准）",
-        "lowProfileNote": "说明：你被判为水獭，是因为没有哪一维突出，而不是五维都亮——你的五维整体还在雾里（平均不到 45 分）。下面「全场最健康」的说法对你来说还言之过早；先从行动单里最弱的那一维开始。",
+        "lowProfileNote": "说明：水獭是此处的暂时归类。测量时五维平均不到 45 分，没有岛屿完全点亮；先从行动单里最弱的一维开始。",
         "verdictTitle": "判词",
         "strengthsTitle": "你的强项",
         "blindspotTitle": "你的盲区",
@@ -193,7 +193,7 @@
       "result": {
         "youAre": "Your information animal is",
         "rarity": "Illustrative rarity {pct}% (placeholder until calibrated with real data)",
-        "lowProfileNote": "Note: you landed on Otter because no single dimension stands out, not because all five are bright — your profile is still mostly fog (average under 45). The \"healthiest type\" line below is premature for you; start with the weakest dimension in your action list.",
+        "lowProfileNote": "Note: Otter is a provisional classification here. At assessment your average was under 45 and no island was fully lit; start with the weakest dimension in your action list.",
         "verdictTitle": "The verdict",
         "strengthsTitle": "Your strengths",
         "blindspotTitle": "Your blind spot",
@@ -2894,6 +2894,14 @@
   }
 };
 
-  return { UI: UI, QUESTIONS: QUESTIONS, ANIMALS: ANIMALS, ANALYSIS: ANALYSIS,
+  var LOW_OTTER = {
+    map_shape: { zh: "测量时没有完全点亮的岛屿，多数区域仍在雾中；半亮的区域是探索的起点。", en: "At assessment no island was fully lit. Much of the map was foggy; any half-lit regions are starting points for exploration." },
+    verdict: { zh: "五维整体仍处在较低水平，水獭是暂时的归类，并不代表均衡成熟。", en: "Your five dimensions are still low overall. Otter is a provisional classification, not evidence of a mature balance." },
+    strengths: { zh: "这张地图提供了一份起点记录；相对较高的维度可作为探索其他领域的桥梁。", en: "This map gives you a starting point. Your relatively higher dimensions can serve as bridges into other areas." },
+    blindspot: { zh: "多个区域仍待探索，先从最弱的一维开始，不必同时点亮所有岛屿。", en: "Several regions still need exploration. Start with the weakest dimension; you need not light every island at once." },
+    first_step: { zh: "从本周行动单中选一项针对最弱维度的小行动，完成后观察地图的变化。", en: "Choose one small action for your weakest dimension from this week's list, then see how your map changes." },
+    strongest: { zh: "你的{dim}相对较高（{score} 分）。这可以成为进一步探索的起点。", en: "Your {dim} is relatively higher ({score}). This can be a starting point for further exploration." }
+  };
+  return { UI: UI, QUESTIONS: QUESTIONS, ANIMALS: ANIMALS, ANALYSIS: ANALYSIS, LOW_OTTER: LOW_OTTER,
            DIMENSIONS: ["breadth", "depth", "novelty", "dissent", "reach"] };
 });

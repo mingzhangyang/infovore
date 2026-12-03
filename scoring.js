@@ -84,21 +84,38 @@
       return d !== 0 ? d : DIMS.indexOf(x) - DIMS.indexOf(y);
     });
   }
-  /* ---------- interventions (METHODOLOGY §3 step 3) ----------
-   * done: { itemId: completedTs }. sinceTs: the current result's ts.
-   * An item finished before this result is never drawn again; one finished
-   * after it stays in the list, ticked, so the list doesn't shift under you. */
+  /* Weekly windows start at the assessment; completed library items retire
+   * at the next boundary, unfinished items carry over. Keep tasks repeat. */
+  function weeklyStart(ts, now) {
+    return ts + Math.max(0, Math.floor((now - ts) / (7 * DAY))) * 7 * DAY;
+  }
+  function keepId(dim, round, cycle) { return "keep:" + dim + ":" + round + ":" + cycle; }
+  function normalizeKeepCompletions(done, history) {
+    var out = Object.assign({}, done);
+    Object.keys(out).forEach(function (id) {
+      if (!/^keep:[^:]+$/.test(id)) return;
+      var completed = out[id], round = null;
+      (history || []).forEach(function (h) {
+        if (h.ts <= completed && (!round || h.ts > round.ts)) round = h;
+      });
+      if (!round) return;
+      var scoped = keepId(id.split(":")[1], round.ts, weeklyStart(round.ts, completed));
+      if (!out[scoped]) out[scoped] = completed;
+      delete out[id];
+    });
+    return out;
+  }
   function eligible(item, done, sinceTs) { return !(done[item.id] && done[item.id] < sinceTs); }
 
-  function actionListFor(scores, done, sinceTs) {
+  function actionListFor(scores, done, sinceTs, roundTs) {
     done = done || {}; sinceTs = sinceTs || 0;
     var order = sortedDims(scores, true); // lowest first
     var lowest = order[0], second = order[1];
     var items = [];
     if (scores[lowest] >= 65) {
-      var strongest = sortedDims(scores, false)[0];
+      var strongest = sortedDims(scores, false).filter(function (d) { return d !== lowest && d !== second; })[0];
       [lowest, second, strongest].forEach(function (d) {
-        items.push({ id: "keep:" + d, dim: d, kind: "keep", text: { zh: ANALYSIS[d].keep.zh, en: ANALYSIS[d].keep.en } });
+        items.push({ id: keepId(d, roundTs == null ? sinceTs : roundTs, sinceTs), dim: d, kind: "keep", text: { zh: ANALYSIS[d].keep.zh, en: ANALYSIS[d].keep.en } });
       });
       return { keep: true, items: items };
     }
@@ -151,7 +168,7 @@
       var p = k.split(":");
       if (p.length !== 4 || DIMS.indexOf(p[1]) < 0) return;
       var ts = Number(p[0]) || 0, id = null;
-      if (p[2] === "keep") id = "keep:" + p[1];
+      if (p[2] === "keep") id = keepId(p[1], ts, ts);
       else LIB.ACTIONS[p[1]].forEach(function (it) { if (it.legacy === Number(p[3])) id = it.id; });
       if (id && !done[id]) done[id] = ts + 1; // finished at some point after that result
     });
@@ -205,7 +222,9 @@
   }
 
   function findItem(id) {
-    var p = id.split(":"), src = p[0] === "x" ? LIB.EXPEDITIONS : p[0] === "a" ? LIB.ACTIONS : null;
+    var p = id.split(":");
+    if (p[0] === "keep" && DIMS.indexOf(p[1]) >= 0) return ANALYSIS[p[1]].keep;
+    var src = p[0] === "x" ? LIB.EXPEDITIONS : p[0] === "a" ? LIB.ACTIONS : null;
     if (!src || !src[p[1]]) return null;
     var hit = null;
     src[p[1]].forEach(function (it) { if (it.id === id) hit = it; });
@@ -245,7 +264,43 @@
     return s[0];
   }
 
+  /* Namespacing makes stale writes invisible even if clearing interleaves
+   * with a write. The post-check removes such writes. The marker contains
+   * no personal data; unscoped legacy keys are the initial generation. */
+  function localRecords(storage) {
+    var prefix = "infovore.", keys = ["result", "history", "done", "notes", "period", "actions"];
+    function raw(k) { try { return storage ? storage.getItem(prefix + k) : null; } catch (e) { return null; } }
+    function generation() { return raw("generation") || ""; }
+    function key(g, k) { return g ? "records." + g + "." + k : k; }
+    function read(g, k, fallback) {
+      try { var v = raw(key(g, k)); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
+    }
+    function remove(g, k) { try { if (storage) storage.removeItem(prefix + key(g, k)); } catch (e) {} }
+    function write(g, k, value) {
+      if (g !== generation()) return false;
+      try { if (storage) storage.setItem(prefix + key(g, k), JSON.stringify(value)); } catch (e) {}
+      if (g !== generation()) { remove(g, k); return false; }
+      return true;
+    }
+    function clear() {
+      if (!storage) return "";
+      var old = generation(), next = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+      try { storage.setItem(prefix + "generation", next); } catch (e) { return null; }
+      keys.forEach(function (k) { remove(old, k); });
+      return generation();
+    }
+    return { generation: generation, read: read, write: write, remove: remove, clear: clear };
+  }
+
+  function resultCopy(r) {
+    var animal = data.ANIMALS[r.animal];
+    if (r.animal !== "otter" || !isLowProfile(r.scores)) return animal;
+    return Object.assign({}, animal, data.LOW_OTTER);
+  }
+
   return {
+    weeklyStart: weeklyStart, normalizeKeepCompletions: normalizeKeepCompletions,
+    localRecords: localRecords, resultCopy: resultCopy,
     MAX: MAX, computeResult: computeResult, assignAnimal: assignAnimal,
     bandOf: bandOf, mapState: mapState, mapLevel: mapLevel, ACTED_BONUS: ACTED_BONUS,
     isLowProfile: isLowProfile, sortedDims: sortedDims, actionListFor: actionListFor,
