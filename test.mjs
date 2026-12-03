@@ -111,18 +111,92 @@ for (const d of DIMENSIONS) {
   for (const band of ["high", "mid", "low"]) {
     assert(a[band] && a[band].zh && a[band].en, `analysis ${d}.${band} bilingual`);
   }
-  assert(Array.isArray(a.actions) && a.actions.length === 2 && a.actions.every(x => x.zh && x.en), `analysis ${d} has 2 bilingual actions`);
   assert(a.keep && a.keep.zh && a.keep.en, `analysis ${d}.keep bilingual`);
 }
 assert(ANALYSIS.templates.strongest.zh.includes("{dim}") && ANALYSIS.templates.strongest.en.includes("{score}"), "strongest template placeholders");
 assert(ANALYSIS.templates.weakest.zh.includes("{score}") && ANALYSIS.templates.weakest.en.includes("{dim}"), "weakest template placeholders");
-/* action-list assembly (scoring.js) */
+/* ---------- intervention library (METHODOLOGY §4 entry criteria) ---------- */
+console.log("library:");
+const LIB = require("./library.js");
+const allIds = [];
+for (const d of DIMENSIONS) {
+  const acts = LIB.ACTIONS[d], exps = LIB.EXPEDITIONS[d];
+  assert(acts.length === 6, `${d}: 6 actions`);
+  assert(exps.length === 3, `${d}: 3 expeditions`);
+  assert(acts.every(x => x.zh && x.en && x.done && x.done.zh && x.done.en), `${d}: actions bilingual with a completion standard`);
+  assert(acts.every(x => x.minutes > 0 && x.minutes <= 20), `${d}: actions take ≤ 20 minutes`);
+  assert([...acts, ...exps].every(x => x.step === 1 || x.step === 2), `${d}: every item is 1–2 steps away`);
+  assert([...acts, ...exps].every(x => x.step === 1 || (x.bridge && x.bridge.zh && x.bridge.en)), `${d}: every 2-step item names its bridge`);
+  assert([...acts, ...exps].every(x => LIB.FORMS.includes(x.form)), `${d}: every item has a known form`);
+  assert(exps.every(x => x.minutes <= 10 && (x.form === "read" || x.form === "watch")), `${d}: expeditions are read/watch, ≤ 10 minutes`);
+  assert(exps.every(x => ["title", "how", "why", "bridge", "done"].every(k => x[k] && x[k].zh && x[k].en)), `${d}: expeditions carry title/how/why/bridge/done in zh + en`);
+  assert(exps.every(x => !/https?:\/\//.test(JSON.stringify(x))), `${d}: expeditions hold no external links (search recipes only)`);
+  assert(acts.filter(x => x.legacy === 0).length === 1 && acts.filter(x => x.legacy === 1).length === 1, `${d}: v1 actions 0 and 1 mapped`);
+  for (const x of [...acts, ...exps]) allIds.push(x.id);
+}
+assert(new Set(allIds).size === allIds.length && allIds.length === 45, "45 items, ids unique");
+assert(allIds.every(id => S.findItem(id) && S.findItem(id).id === id), "findItem resolves every id");
+
+/* ---------- action list & expedition picking (scoring.js) ---------- */
+console.log("picking:");
 const dimsOf = list => list.items.map(it => it.dim);
-const lopsided = S.actionListFor({ breadth: 10, depth: 90, novelty: 50, dissent: 50, reach: 30 });
+const lop = { breadth: 10, depth: 90, novelty: 50, dissent: 50, reach: 30 };
+const lopsided = S.actionListFor(lop, {}, 1000);
 assert(!lopsided.keep && dimsOf(lopsided).join() === "breadth,breadth,reach", "action list: lowest x2 + second-lowest x1");
-assert(lopsided.items.every(it => it.text.zh && it.text.en), "action list items carry bilingual text");
-const allHigh = S.actionListFor({ breadth: 90, depth: 80, novelty: 70, dissent: 85, reach: 95 });
+assert(lopsided.items.every(it => it.text.zh && it.text.en && it.done && it.step), "action list items carry text, completion standard and distance");
+const before = { "a:breadth:1": 500, "a:breadth:2": 600 };
+const fresh = S.actionListFor(lop, before, 1000).items.map(i => i.id);
+assert(!fresh.includes("a:breadth:1") && !fresh.includes("a:breadth:2") && fresh.filter(id => id.startsWith("a:breadth")).length === 2,
+  "items finished before this result are not drawn again; weakest dimension still gets 2");
+const during = { "a:breadth:1": 1500 };
+assert(S.actionListFor(lop, during, 1000).items[0].id === "a:breadth:1", "items finished during this result stay in the list (ticked)");
+const usedUp = Object.fromEntries(LIB.ACTIONS.breadth.map(x => [x.id, 1]));
+const fall = S.actionListFor(lop, usedUp, 1000);
+assert(fall.items.length === 3 && dimsOf(fall).join() === "reach,reach,reach", "exhausted dimension passes its slots to the next-weakest");
+const allHigh = S.actionListFor({ breadth: 90, depth: 80, novelty: 70, dissent: 85, reach: 95 }, {}, 0);
 assert(allHigh.keep && allHigh.items.length === 3, "action list: all-high becomes keep list of 3");
+assert(S.expeditionFor(lop, {}, 1000).id === "x:breadth:1", "expedition: weakest dimension first");
+assert(S.expeditionFor(lop, { "x:breadth:1": 10 }, 1000).id === "x:breadth:2", "expedition: one done earlier is skipped");
+const expAll = Object.fromEntries(allIds.filter(id => id.startsWith("x:")).map(id => [id, 1]));
+assert(S.expeditionFor(lop, expAll, 1000) === null, "expedition: none left returns null");
+assert(S.actedDims(["a:breadth:1", "x:reach:2", "a:depth:1"], { "a:breadth:1": 1500, "x:reach:2": 2000, "a:depth:1": 10 }, 1000).join() === "breadth,reach",
+  "acted dimensions: only items finished since this result");
+const legacy = S.migrateLegacyActions({ "1000:breadth:act:0": 1, "1000:depth:act:1": 1, "1000:reach:keep:0": 1, "junk": 1 });
+assert(legacy["a:breadth:1"] === 1001 && legacy["a:depth:2"] === 1001 && legacy["keep:reach"] === 1001 && Object.keys(legacy).length === 3,
+  "v1 check-offs migrate to stable ids and still count for that result");
+
+/* ---------- re-assessment & migration report ---------- */
+console.log("re-assessment:");
+const D = S.DAY;
+assert(!S.retestStatus(0, 30, 29 * D).due && S.retestStatus(0, 30, 30 * D).due, "retest due at the 30-day mark");
+assert(!S.retestStatus(0, 60, 45 * D).due && S.retestStatus(0, 90, 91 * D).due, "retest honours 60/90-day periods");
+assert(S.retestStatus(0, 7, 31 * D).period === 30, "unknown period falls back to 30");
+let hist = S.historyWith([], { animal: "ant", scores: lop, ts: 100 });
+hist = S.historyWith(hist, { animal: "ant", scores: lop, ts: 100 });
+hist = S.historyWith(hist, { animal: "otter", scores: lop, ts: 50 });
+assert(hist.length === 2 && hist[0].ts === 50, "history: deduplicated by ts, sorted oldest first");
+/* simulated history 1: the animal changed */
+const t0 = Date.UTC(2026, 0, 1), t1 = t0 + 35 * D;
+const changedPrev = { animal: "ant", ts: t0, scores: { breadth: 30, depth: 50, novelty: 40, dissent: 45, reach: 20 } };
+const changedCur = { animal: "otter", ts: t1, scores: { breadth: 48, depth: 52, novelty: 47, dissent: 50, reach: 46 } };
+const changedDone = { "a:reach:2": t0 + D, "x:reach:1": t0 + 2 * D, "a:breadth:1": t0 - D, "a:depth:1": t1 + D };
+const m1 = S.migrationReport(changedPrev, changedCur, changedDone, 30);
+assert(m1.changed && m1.from === "ant" && m1.to === "otter", "changed history: from ant to otter");
+assert(m1.days === 35 && !m1.short, "changed history: 35-day interval, not short");
+assert(m1.lit.join() === "breadth,novelty,reach" && m1.dims.find(x => x.dim === "reach").delta === 26, "changed history: newly lit regions and deltas");
+assert(m1.kept.join() === "depth,dissent", "changed history: held = regions that were already half-lit, not the newly lit ones");
+assert(m1.actions.join() === "a:reach:2" && m1.expeditions.join() === "x:reach:1", "changed history: only activity inside the interval counts");
+/* simulated history 2: same animal, nothing changed */
+const sameCur = { animal: "ant", ts: t0 + 12 * D, scores: changedPrev.scores };
+const m2 = S.migrationReport(changedPrev, sameCur, {}, 30);
+assert(!m2.changed && m2.lit.length === 0 && m2.actions.length === 0, "unchanged history: no change, no activity");
+assert(m2.days === 12 && m2.short, "unchanged history: 12-day interval flagged as shorter than the period");
+assert(m2.kept.join() === "depth,dissent", "unchanged history: kept = regions that held half-lit or better");
+
+const { report } = await import("./tools/library-report.mjs");
+const fs = require("node:fs");
+assert(fs.readFileSync(new URL("./INTERVENTIONS.md", import.meta.url), "utf8") === report(), "INTERVENTIONS.md is current (node tools/library-report.mjs > INTERVENTIONS.md)");
+assert(/机检通过 \/ mechanical pass: \*\*45 \/ 45\*\*/.test(report()), "all 45 items pass the mechanical entry criteria");
 
 console.log("map & profile:");
 assert(S.mapState(S.mapLevel(60, false)) === "half" && S.mapState(S.mapLevel(60, true)) === "lit",

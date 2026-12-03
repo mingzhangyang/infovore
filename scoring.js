@@ -6,11 +6,13 @@
  * calibration phase (ROADMAP phase 5) — do not change them silently.
  */
 (function (root, factory) {
-  var data = (typeof module !== "undefined" && module.exports) ? require("./data.js") : root.INFOVORE;
-  var api = factory(data);
+  var node = typeof module !== "undefined" && module.exports;
+  var data = node ? require("./data.js") : root.INFOVORE;
+  var lib = node ? require("./library.js") : root.INFOVORE_LIBRARY;
+  var api = factory(data, lib);
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.INFOVORE_SCORING = api;
-})(typeof self !== "undefined" ? self : this, function (data) {
+})(typeof self !== "undefined" ? self : this, function (data, LIB) {
   "use strict";
   var QUESTIONS = data.QUESTIONS;
   var ANALYSIS = data.ANALYSIS;
@@ -82,21 +84,132 @@
       return d !== 0 ? d : DIMS.indexOf(x) - DIMS.indexOf(y);
     });
   }
-  function actionListFor(scores) {
+  /* ---------- interventions (METHODOLOGY §3 step 3) ----------
+   * done: { itemId: completedTs }. sinceTs: the current result's ts.
+   * An item finished before this result is never drawn again; one finished
+   * after it stays in the list, ticked, so the list doesn't shift under you. */
+  function eligible(item, done, sinceTs) { return !(done[item.id] && done[item.id] < sinceTs); }
+
+  function actionListFor(scores, done, sinceTs) {
+    done = done || {}; sinceTs = sinceTs || 0;
     var order = sortedDims(scores, true); // lowest first
     var lowest = order[0], second = order[1];
     var items = [];
     if (scores[lowest] >= 65) {
       var strongest = sortedDims(scores, false)[0];
       [lowest, second, strongest].forEach(function (d) {
-        items.push({ dim: d, kind: "keep", idx: 0, text: ANALYSIS[d].keep });
+        items.push({ id: "keep:" + d, dim: d, kind: "keep", text: { zh: ANALYSIS[d].keep.zh, en: ANALYSIS[d].keep.en } });
       });
       return { keep: true, items: items };
     }
-    items.push({ dim: lowest, kind: "act", idx: 0, text: ANALYSIS[lowest].actions[0] });
-    items.push({ dim: lowest, kind: "act", idx: 1, text: ANALYSIS[lowest].actions[1] });
-    items.push({ dim: second, kind: "act", idx: 0, text: ANALYSIS[second].actions[0] });
+    /* lowest ×2, second-lowest ×1; a dimension whose library is used up
+     * passes its slots to the next-weakest one. */
+    var want = {}; want[lowest] = 2; want[second] = 1;
+    var carry = 0;
+    order.forEach(function (d) {
+      var n = (want[d] || 0) + carry;
+      carry = 0;
+      if (!n) return;
+      var pool = LIB.ACTIONS[d].filter(function (it) { return eligible(it, done, sinceTs); });
+      pool.slice(0, n).forEach(function (it) { items.push(actionItem(it, d)); });
+      carry = Math.max(0, n - pool.length);
+    });
     return { keep: false, items: items };
+  }
+  function actionItem(it, d) {
+    return { id: it.id, dim: d, kind: "act", step: it.step, form: it.form, minutes: it.minutes,
+      text: { zh: it.zh, en: it.en }, done: it.done, bridge: it.bridge || null };
+  }
+
+  /* One expedition a week: weakest dimension first, falling through. */
+  function expeditionFor(scores, done, sinceTs) {
+    done = done || {}; sinceTs = sinceTs || 0;
+    var order = sortedDims(scores, true);
+    for (var i = 0; i < order.length; i++) {
+      var pool = LIB.EXPEDITIONS[order[i]].filter(function (it) { return eligible(it, done, sinceTs); });
+      if (pool.length) { var x = pool[0]; return { id: x.id, dim: order[i], item: x }; }
+    }
+    return null;
+  }
+
+  /* Dimensions brightened during this result: anything finished since sinceTs. */
+  function actedDims(ids, done, sinceTs) {
+    var out = [];
+    ids.forEach(function (id) {
+      if (done[id] && done[id] >= sinceTs) {
+        var d = id.split(":")[1];
+        if (DIMS.indexOf(d) >= 0 && out.indexOf(d) < 0) out.push(d);
+      }
+    });
+    return out;
+  }
+
+  /* v1 stored check-offs as { "<ts>:<dim>:<act|keep>:<idx>": 1 }. */
+  function migrateLegacyActions(legacy, done) {
+    done = done || {};
+    Object.keys(legacy || {}).forEach(function (k) {
+      var p = k.split(":");
+      if (p.length !== 4 || DIMS.indexOf(p[1]) < 0) return;
+      var ts = Number(p[0]) || 0, id = null;
+      if (p[2] === "keep") id = "keep:" + p[1];
+      else LIB.ACTIONS[p[1]].forEach(function (it) { if (it.legacy === Number(p[3])) id = it.id; });
+      if (id && !done[id]) done[id] = ts + 1; // finished at some point after that result
+    });
+    return done;
+  }
+
+  /* ---------- re-assessment & migration (METHODOLOGY §3 step 4) ---------- */
+  var DAY = 86400000;
+  var PERIODS = [30, 60, 90];
+  function normPeriod(p) { p = Number(p); return PERIODS.indexOf(p) >= 0 ? p : 30; }
+  function daysBetween(a, b) { return Math.floor(Math.abs(b - a) / DAY); }
+  function retestStatus(lastTs, period, now) {
+    var days = daysBetween(lastTs, now);
+    return { days: days, period: normPeriod(period), due: days >= normPeriod(period) };
+  }
+
+  /* Seed history from a v1 saved result; append a new entry; cap length. */
+  var HISTORY_MAX = 50;
+  function historyWith(history, entry) {
+    var h = (history || []).filter(function (e) { return e && e.scores && e.animal && e.ts; });
+    if (!h.some(function (e) { return e.ts === entry.ts; })) h.push({ animal: entry.animal, scores: entry.scores, ts: entry.ts });
+    h.sort(function (a, b) { return a.ts - b.ts; });
+    return h.slice(-HISTORY_MAX);
+  }
+
+  function migrationReport(prev, cur, done, period) {
+    done = done || {};
+    var p = normPeriod(period);
+    var days = daysBetween(prev.ts, cur.ts);
+    var dims = DIMS.map(function (d) {
+      var b = prev.scores[d], a = cur.scores[d];
+      return { dim: d, before: b, after: a, delta: a - b, stateBefore: mapState(b), stateAfter: mapState(a) };
+    });
+    var rank = { fog: 0, half: 1, lit: 2 };
+    var lit = dims.filter(function (x) { return rank[x.stateAfter] > rank[x.stateBefore]; }).map(function (x) { return x.dim; });
+    /* held: already half-lit or better last time, and still at least that bright */
+    var kept = dims.filter(function (x) { return x.stateBefore !== "fog" && rank[x.stateAfter] >= rank[x.stateBefore]; })
+      .map(function (x) { return x.dim; });
+    var actions = [], expeditions = [];
+    Object.keys(done).forEach(function (id) {
+      var t = done[id];
+      if (t >= prev.ts && t < cur.ts) {
+        if (id.indexOf("x:") === 0) expeditions.push(id); else actions.push(id);
+      }
+    });
+    return {
+      changed: prev.animal !== cur.animal, from: prev.animal, to: cur.animal,
+      days: days, period: p, short: days < p,
+      dims: dims, lit: lit, kept: kept, actions: actions, expeditions: expeditions
+    };
+  }
+
+  function findItem(id) {
+    var p = id.split(":"), src = p[0] === "x" ? LIB.EXPEDITIONS : p[0] === "a" ? LIB.ACTIONS : null;
+    if (!src || !src[p[1]]) return null;
+    var hit = null;
+    src[p[1]].forEach(function (it) { if (it.id === id) hit = it; });
+    return hit;
   }
 
   /* First sentence for captions and the share card. English splitting skips
@@ -136,6 +249,9 @@
     MAX: MAX, computeResult: computeResult, assignAnimal: assignAnimal,
     bandOf: bandOf, mapState: mapState, mapLevel: mapLevel, ACTED_BONUS: ACTED_BONUS,
     isLowProfile: isLowProfile, sortedDims: sortedDims, actionListFor: actionListFor,
+    expeditionFor: expeditionFor, actedDims: actedDims, migrateLegacyActions: migrateLegacyActions,
+    PERIODS: PERIODS, normPeriod: normPeriod, retestStatus: retestStatus, DAY: DAY,
+    historyWith: historyWith, migrationReport: migrationReport, findItem: findItem, LIB: LIB,
     sentences: sentences, firstSentence: firstSentence
   };
 });

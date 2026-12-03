@@ -52,10 +52,13 @@
         "reach": "远望"
       },
       "map": {
-        "title": "你的认知地图 · 初版",
+        "title": "你的认知地图",
         "cta": "看看你的茧长什么样",
-        "hint": "亮处是你常去的地方，雾里是你还没走到的世界。这张图会随着你的探险慢慢长大。",
-        "shapeTitle": "这张图的形状",
+        "hint": "亮处是你常去的地方，雾里是你还没走到的世界。每完成一条行动或探险，对应的岛就会亮一点。",
+        "footTitle": "地图底下的数：五维分数",
+        "actedMark": "本轮已点亮",
+        "aria": "认知地图：五座岛分别代表五个维度，越亮代表分数越高",
+        "shapeTitle": "这一型地图的典型形状",
         "lit": "已点亮",
         "half": "半亮 · 雾薄",
         "fog": "全雾",
@@ -83,8 +86,67 @@
         }
       },
       "expedition": {
-        "title": "第一次探险",
-        "start": "这就是你的第一探"
+        "title": "本周探险",
+        "start": "这就是你的第一探",
+        "why": "为什么推给你",
+        "bridge": "它的桥",
+        "how": "怎么找",
+        "done": "完成标准",
+        "lights": "完成后点亮：{region}",
+        "markDone": "我完成了",
+        "undo": "撤销",
+        "doneTag": "已完成 · 已点亮",
+        "noteLabel": "一句话感受（选填，只存本机）：有没有什么「没想到」？",
+        "notePlaceholder": "比如：没想到……",
+        "exhausted": "这一轮的探险你都走过了。复测一次，看看地图变成了什么样。",
+        "noLinks": "我们不放链接，只给找法——找到哪一篇都算数。"
+      },
+      "library": {
+        "meta": "距离 {step} 步 · 约 {min} 分钟 · {form}",
+        "doneLabel": "完成标准：",
+        "bridgeLabel": "桥：",
+        "because": "因为「{region}」是你地图上雾最浓的一处。",
+        "forms": {
+          "read": "读",
+          "watch": "看",
+          "listen": "听",
+          "talk": "对话",
+          "do": "动手"
+        }
+      },
+      "retest": {
+        "title": "复测与记录",
+        "due": "距上次测量已经 {days} 天了。想看看地图有没有变？不急，有空再测。",
+        "notDue": "上次测量是 {days} 天前。建议 {period} 天左右复测；想现在测也可以，报告会标注间隔。",
+        "today": "今天刚测过。建议 {period} 天左右再测一次。",
+        "periodLabel": "复测提醒周期",
+        "periodOption": "{n} 天",
+        "retakeNow": "现在复测",
+        "historyTitle": "测量记录（只存本机）",
+        "historyItem": "{date} · {animal}",
+        "clear": "清除全部本地记录",
+        "clearConfirm": "确定清除本机上的全部测量记录、行动与探险进度吗？这无法撤销。",
+        "introDue": "距你上次测量已经 {days} 天——想看看地图变了没有？"
+      },
+      "migration": {
+        "title": "迁徙报告",
+        "changed": "从{from}，迁徙成了{to}。",
+        "same": "你仍是{animal}。",
+        "sameBody": "类型没变，不代表这段时间什么都没发生——",
+        "interval": "两次测量间隔 {days} 天。",
+        "intervalShort": "间隔短于建议的 {period} 天，变化里有一部分可能来自答题时的状态，看个大概就好。",
+        "dimsTitle": "五维前后",
+        "litTitle": "点亮了什么",
+        "litNone": "这一轮没有新点亮的区域。",
+        "keptTitle": "守住了什么",
+        "keptNone": "这一轮的亮处还不多——下一轮从一条行动开始就好。",
+        "activityTitle": "这段时间你做了",
+        "activity": "{a} 条行动 · {e} 次探险",
+        "activityNone": "这段时间没有勾选的行动或探险。",
+        "share": "生成迁徙卡",
+        "cardTitle": "我的信息迁徙",
+        "cardDays": "{days} 天",
+        "cardLegend": "浅色：上一次　深色：这一次"
       },
       "analysis": {
         "title": "你的分析",
@@ -148,10 +210,13 @@
         "reach": "Reach"
       },
       "map": {
-        "title": "Your cognitive map · first draft",
+        "title": "Your cognitive map",
         "cta": "See what your bubble looks like",
-        "hint": "The lit places are where you usually go; the fog is the world you haven't reached yet. This map grows as you explore.",
-        "shapeTitle": "The shape of this map",
+        "hint": "The lit places are where you usually go; the fog is the world you haven't reached yet. Each action or expedition you finish brightens its island a little.",
+        "footTitle": "The numbers under the map: your five scores",
+        "actedMark": "brightened this round",
+        "aria": "Cognitive map: five islands, one per dimension; the brighter the island, the higher the score",
+        "shapeTitle": "This type's typical map",
         "lit": "Lit",
         "half": "Half-lit · thin fog",
         "fog": "Full fog",
@@ -179,8 +244,67 @@
         }
       },
       "expedition": {
-        "title": "First expedition",
-        "start": "This is your first expedition"
+        "title": "This week's expedition",
+        "start": "This is your first expedition",
+        "why": "Why this, for you",
+        "bridge": "Its bridge",
+        "how": "How to find it",
+        "done": "Done when",
+        "lights": "Finishing it lights: {region}",
+        "markDone": "I've done it",
+        "undo": "Undo",
+        "doneTag": "Done · region lit",
+        "noteLabel": "One line on how it felt (optional, stays on this device): anything you didn't expect?",
+        "notePlaceholder": "e.g. I didn't expect…",
+        "exhausted": "You've walked every expedition this round. Retake the test and see how the map has changed.",
+        "noLinks": "No links, just a way to find it — whatever you find counts."
+      },
+      "library": {
+        "meta": "{step}-step distance · about {min} min · {form}",
+        "doneLabel": "Done when: ",
+        "bridgeLabel": "Bridge: ",
+        "because": "Because \"{region}\" is the foggiest part of your map.",
+        "forms": {
+          "read": "read",
+          "watch": "watch",
+          "listen": "listen",
+          "talk": "talk",
+          "do": "do"
+        }
+      },
+      "retest": {
+        "title": "Retest & history",
+        "due": "It's been {days} days since your last test. Curious whether the map has changed? No rush — whenever you like.",
+        "notDue": "Your last test was {days} days ago. About {period} days between tests is suggested; you can retake now too — the report will note the interval.",
+        "today": "You just took the test today. About {period} days until the next one is suggested.",
+        "periodLabel": "Retest reminder period",
+        "periodOption": "{n} days",
+        "retakeNow": "Retake now",
+        "historyTitle": "Your tests (stored on this device only)",
+        "historyItem": "{date} · {animal}",
+        "clear": "Clear all local records",
+        "clearConfirm": "Clear every test record, action and expedition from this device? This can't be undone.",
+        "introDue": "It's been {days} days since your last test — want to see whether the map has changed?"
+      },
+      "migration": {
+        "title": "Migration report",
+        "changed": "From {from}, you've migrated to {to}.",
+        "same": "You're still {animal}.",
+        "sameBody": "Same type doesn't mean nothing happened —",
+        "interval": "{days} days between the two tests.",
+        "intervalShort": "That's shorter than the suggested {period} days, so some of the change may just be how you felt while answering — read it loosely.",
+        "dimsTitle": "Five dimensions, before and after",
+        "litTitle": "What you lit up",
+        "litNone": "No new regions lit this round.",
+        "keptTitle": "What you held",
+        "keptNone": "Not many bright places yet this round — the next one can start with a single action.",
+        "activityTitle": "What you did in between",
+        "activity": "{a} actions · {e} expeditions",
+        "activityNone": "No actions or expeditions ticked in between.",
+        "share": "Make a migration card",
+        "cardTitle": "My information migration",
+        "cardDays": "{days} days",
+        "cardLegend": "Light: last time    Dark: this time"
       },
       "analysis": {
         "title": "Your analysis",
@@ -2681,16 +2805,6 @@
       "zh": "你的信息世界很集中，几类内容占了绝大部分。这不是坏事——深耕需要集中——但代价是：你以为的「世界」其实只是你的那几条街。",
       "en": "Your information world is concentrated — a few kinds of content take up most of it. That's not bad in itself; depth needs focus. But the cost is this: what you call \"the world\" is really just your few streets."
     },
-    "actions": [
-      {
-        "zh": "这周关注一个你从没关注过的领域的账号，只看三天，三天后决定留不留。",
-        "en": "This week, follow one account in a field you've never followed, read it for three days, then decide whether to keep it."
-      },
-      {
-        "zh": "打开你常去的平台，主动搜一个你从没搜过的词，翻完前 10 条结果。",
-        "en": "Open the platform you use most, search a term you've never searched, and read through the first 10 results."
-      }
-    ],
     "keep": {
       "zh": "别让算法替你收窄——每月手动加一个「不一样的声音」。",
       "en": "Don't let the algorithm narrow you — add one \"different voice\" by hand every month."
@@ -2709,16 +2823,6 @@
       "zh": "你吃信息像吃快餐：快、广、但很少停下来嚼。问题不在你没耐心——是你很少给任何东西一个「值得停下」的机会。",
       "en": "You eat information like fast food: quick, broad, rarely chewed. The problem isn't impatience — it's that you rarely give anything a chance to be worth stopping for."
     },
-    "actions": [
-      {
-        "zh": "从你的收藏夹里捞出存得最久的一篇，今天把它真读完，读完写一句话：它到底讲了什么。",
-        "en": "Pull the oldest item from your saved list and actually finish it today; then write one sentence: what did it actually say?"
-      },
-      {
-        "zh": "下次读到一个让你「原来如此」的结论，花 5 分钟查它的原始来源，看它到底从哪来。",
-        "en": "Next time a conclusion makes you go \"ah, so that's it,\" spend 5 minutes tracing it to its original source."
-      }
-    ],
     "keep": {
       "zh": "深是你的护城河，但记得定期浮上来透口气，看看水面变了什么。",
       "en": "Depth is your moat — but surface regularly to see what changed up top."
@@ -2737,16 +2841,6 @@
       "zh": "你对陌生内容的本能反应是划走。这不是封闭，是大脑在省电——但省电省久了，世界就只剩你家门口那一小圈。",
       "en": "Your instinct with unfamiliar content is to swipe past. That's not closed-mindedness — it's your brain saving energy. But save energy long enough, and the world shrinks to your own doorstep."
     },
-    "actions": [
-      {
-        "zh": "今天点开一个你平时绝不会点的题材，看满 5 分钟再决定走不走。",
-        "en": "Today, open one topic you'd normally never tap, and give it a full 5 minutes before deciding to leave."
-      },
-      {
-        "zh": "去一个和你行业完全无关的讲座或展览，哪怕只待 20 分钟。",
-        "en": "Go to a talk or exhibition totally unrelated to your field, even if you only stay 20 minutes."
-      }
-    ],
     "keep": {
       "zh": "新奇是你的燃料，记得留一点给「旧东西的新看法」。",
       "en": "Novelty is your fuel — save some of it for new views of old things."
@@ -2765,16 +2859,6 @@
       "zh": "和你观点不同的内容，你基本不看，或者看了就关。你不是在保护观点，是在保护心情——但茧最厚的地方，往往就是这里。",
       "en": "Content that disagrees with you, you mostly don't read — or close at once. You're not protecting your view; you're protecting your mood. But the thickest part of the bubble is usually right here."
     },
-    "actions": [
-      {
-        "zh": "找一篇你反对的文章，只做一件事：把它的核心论点复述到支持它的人会点头说「对，就是这个意思」为止。",
-        "en": "Find an article you disagree with and do one thing only: restate its core argument until a supporter would nod and say \"yes, that's exactly it.\""
-      },
-      {
-        "zh": "这周在一个你不同意的群里，先不发言，只看三天，记下群里说得最有道理的一句话。",
-        "en": "This week, in a group where you disagree, say nothing for three days — just watch, and write down the single most reasonable sentence anyone says there."
-      }
-    ],
     "keep": {
       "zh": "听得进反对意见的人，最容易被「什么都懂一点」绊住——定期为一个立场站一次队。",
       "en": "People who hear dissent well get tripped by \"knowing a little of everything\" — take a stand on something, on a schedule."
@@ -2793,16 +2877,6 @@
       "zh": "你的世界基本就是身边这一圈：本地、熟人、今天。不是你不关心远方，是远方在你的信息流里根本没有一个入口。",
       "en": "Your world is basically the circle around you: local, familiar, today. It's not that you don't care about the faraway — it's that the faraway has no door into your feed at all."
     },
-    "actions": [
-      {
-        "zh": "关注一个外国城市的本地媒体账号，只看三天，看看那里的人今天在为什么事烦恼。",
-        "en": "Follow a local news account from a foreign city for three days, and see what people there are worrying about today."
-      },
-      {
-        "zh": "找一个职业离你很远的人（渔民、法医、夜班司机都行），看一篇讲他一天的文章或视频。",
-        "en": "Find one article or video about a day in the life of someone whose job is far from yours — a fisher, a forensic examiner, a night-shift driver."
-      }
-    ],
     "keep": {
       "zh": "远方看得清的人，最容易忘了低头——每月留一天给身边和本地。",
       "en": "People who see far clearly forget to look down — keep one day a month for the nearby and the local."
