@@ -128,3 +128,5 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 40px; }
 .action-item input { margin-top: 5px; width: 17px; height: 17px; accent-color: #b4551f; flex: none; }
 .action-item input:checked + span { color: #8a7f6e; text-decoration: line-through; }
 .map-row.acted .map-name { color: #b4551f; }
+.low-note { background: var(--accent-soft); border-color: transparent; }
+.low-note p { margin: 0; font-size: 14px; }

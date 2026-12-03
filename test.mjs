@@ -1,5 +1,5 @@
 /* infovore — test.mjs
- * Node checks for data.js + the scoring rules (replicated from app.js, SPEC §2–§3).
+ * Node checks for data.js + scoring.js (the scoring module app.js ships; SPEC §2–§3).
  * Run: node test.mjs
  */
 import { createRequire } from "node:module";
@@ -12,34 +12,9 @@ function assert(cond, msg) {
   else { failures++; console.log("FAIL  " + msg); }
 }
 
-/* ---------- scoring, replicated from app.js ---------- */
-const MAX = {};
-for (const d of DIMENSIONS) {
-  MAX[d] = QUESTIONS.reduce((sum, q) => sum + Math.max(...q.options.map(o => o.score[d] || 0)), 0);
-}
-function computeResult(answers) {
-  const raw = Object.fromEntries(DIMENSIONS.map(d => [d, 0]));
-  let near = 0;
-  answers.forEach((optId, i) => {
-    const opt = QUESTIONS[i].options.find(o => o.id === optId);
-    for (const d of DIMENSIONS) raw[d] += opt.score[d] || 0;
-    near += opt.score.near || 0;
-  });
-  const scores = {};
-  for (const d of DIMENSIONS) scores[d] = MAX[d] ? Math.round((raw[d] / MAX[d]) * 100) : 0;
-  if (near >= 4 && scores.reach > 35) scores.reach = 35;
-  return { raw, scores, near, animal: assignAnimal(scores) };
-}
-function assignAnimal(s) {
-  if (s.depth >= 75 && s.breadth <= 35 && s.novelty <= 45) return "frog_scholar";
-  if (s.reach >= 75 && s.breadth >= 60 && s.depth < 70) return "migrant";
-  if (s.breadth >= 70 && s.depth <= 40) return "hummingbird";
-  if (s.novelty >= 70 && s.dissent >= 65 && s.breadth >= 55) return "fox";
-  if (s.depth >= 70 && s.reach >= 60) return "whale";
-  if (s.depth >= 65 && s.novelty >= 60 && s.breadth < 60) return "owl";
-  if (s.reach <= 35 && s.dissent <= 50) return "ant";
-  return "otter";
-}
+/* ---------- scoring: the same module app.js ships (scoring.js) ---------- */
+const S = require("./scoring.js");
+const { computeResult } = S;
 
 /* ---------- structure checks ---------- */
 console.log("structure:");
@@ -141,17 +116,43 @@ for (const d of DIMENSIONS) {
 }
 assert(ANALYSIS.templates.strongest.zh.includes("{dim}") && ANALYSIS.templates.strongest.en.includes("{score}"), "strongest template placeholders");
 assert(ANALYSIS.templates.weakest.zh.includes("{score}") && ANALYSIS.templates.weakest.en.includes("{dim}"), "weakest template placeholders");
-/* action-list assembly, replicated from app.js */
-function actionListFor(scores) {
-  const sorted = [...DIMENSIONS].sort((x, y) => scores[x] - scores[y] || DIMENSIONS.indexOf(x) - DIMENSIONS.indexOf(y));
-  const [lowest, second] = sorted;
-  if (scores[lowest] >= 65) return { keep: true, items: [lowest, second, [...DIMENSIONS].sort((x, y) => scores[y] - scores[x])[0]] };
-  return { keep: false, items: [lowest, lowest, second] };
-}
-const lopsided = actionListFor({ breadth: 10, depth: 90, novelty: 50, dissent: 50, reach: 30 });
-assert(!lopsided.keep && lopsided.items.join() === "breadth,breadth,reach", "action list: lowest x2 + second-lowest x1");
-const allHigh = actionListFor({ breadth: 90, depth: 80, novelty: 70, dissent: 85, reach: 95 });
+/* action-list assembly (scoring.js) */
+const dimsOf = list => list.items.map(it => it.dim);
+const lopsided = S.actionListFor({ breadth: 10, depth: 90, novelty: 50, dissent: 50, reach: 30 });
+assert(!lopsided.keep && dimsOf(lopsided).join() === "breadth,breadth,reach", "action list: lowest x2 + second-lowest x1");
+assert(lopsided.items.every(it => it.text.zh && it.text.en), "action list items carry bilingual text");
+const allHigh = S.actionListFor({ breadth: 90, depth: 80, novelty: 70, dissent: 85, reach: 95 });
 assert(allHigh.keep && allHigh.items.length === 3, "action list: all-high becomes keep list of 3");
+
+console.log("map & profile:");
+assert(S.mapState(S.mapLevel(60, false)) === "half" && S.mapState(S.mapLevel(60, true)) === "lit",
+  "acting on a region raises its map state (60 half -> 70 lit)");
+assert(S.mapState(S.mapLevel(40, true)) === "half", "acted fog region at 40 becomes half-lit");
+assert(S.mapLevel(95, true) === 100, "map level capped at 100");
+const lowProfile = { breadth: 30, depth: 22, novelty: 38, dissent: 47, reach: 55 };
+assert(S.assignAnimal(lowProfile) === "otter" && S.isLowProfile(lowProfile), "all-low profile: otter, flagged low-profile");
+assert(!S.isLowProfile({ breadth: 55, depth: 55, novelty: 55, dissent: 55, reach: 55 }), "balanced mid profile is not low-profile");
+assert(!S.isLowProfile({ breadth: 20, depth: 20, novelty: 20, dissent: 20, reach: 70 }), "a lit region is never low-profile");
+
+console.log("sentences:");
+assert(S.firstSentence("Read e.g. one paper. Then stop.", "en") === "Read e.g. one paper.", "en: abbreviation e.g. does not end a sentence");
+assert(S.firstSentence("Mr. Smith reads widely. He is curious.", "en") === "Mr. Smith reads widely.", "en: Mr. does not end a sentence");
+assert(S.firstSentence("A main axis. People who like everything struggle.", "en") === "A main axis. People who like everything struggle.",
+  "en: very short lead sentence is joined with the next");
+assert(S.firstSentence("主轴。什么都喜欢的人，最难回答「你最在乎什么」。后面。", "zh") === "主轴。什么都喜欢的人，最难回答「你最在乎什么」。",
+  "zh: very short lead sentence is joined with the next");
+assert(S.firstSentence("没有句号的一句", "zh") === "没有句号的一句", "no terminator: whole text");
+let sentOk = true;
+for (const a of Object.values(ANIMALS)) for (const f of ["verdict", "blindspot"]) for (const loc of ["zh", "en"]) {
+  const fs = S.firstSentence(a[f][loc], loc);
+  if (!fs || !a[f][loc].startsWith(fs) && !a[f][loc].replace(/\s+/g, " ").startsWith(fs)) sentOk = false;
+}
+assert(sentOk, "firstSentence of every verdict/blindspot is a prefix of the source text");
+
+console.log("copy:");
+assert(/示意|占位/.test(UI.zh.result.rarity) && /illustrative|placeholder/i.test(UI.en.result.rarity),
+  "rarity copy is marked illustrative until calibration (zh + en)");
+assert(!/只占/.test(UI.zh.share.caption) && !/only \{pct\}/i.test(UI.en.share.caption), "share caption no longer states rarity as fact");
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

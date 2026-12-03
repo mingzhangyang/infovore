@@ -25,7 +25,7 @@ infovore（info + -vore，如 carnivore 食肉 / herbivore 食草——专门吃
 
 以下两件事真出现需求时，才照《此时，还有》gossip-service 的模式单开一个独立 Worker，静态站现拉现用，主站架构不动：
 
-1. **真实稀有度统计**：现在的稀有度（9% / 18% / …）是文案占位数字。将来换成真实分布时，用一个极小的 Worker + KV 只收「我是哪只动物」的匿名计数，且必须用户可选、默认关。
+1. **真实稀有度统计**：现在的稀有度（9% / 18% / …）是文案占位数字，界面与分享卡上均标为「示意稀有度」。将来换成真实分布时，用一个极小的 Worker + KV 只收「我是哪只动物」的匿名计数，且必须用户可选、默认关。
 2. **探险内容的时效性**：如果「今日一探」要与真实时事挂钩，再做一个内容聚合 Worker。
 
 **文件布局**
@@ -35,8 +35,10 @@ infovore（info + -vore，如 carnivore 食肉 / herbivore 食草——专门吃
 | `index.html` | 单页入口：intro / quiz / teaser / result 四个视图 |
 | `style.css` | 暖色编辑风，移动优先，系统字体，完全离线 |
 | `data.js` | UI 文案（zh/en）、32 题（双语题面 + 逐项计分）、8 种动物（双语判词）；UMD 格式，浏览器与 Node 共用 |
-| `app.js` | 答题流程、计分与判定、认知地图、1080×1350 分享卡、双语切换、localStorage |
-| `test.mjs` | `node test.mjs`：题量/双语完整性校验、2000 组随机答案的 Monte Carlo、井蛙学者定向答案组断言 |
+| `scoring.js` | 计分、动物判定、地图明暗、行动单拼装、断句——唯一实现，浏览器与 `test.mjs` 共用；UMD |
+| `app.js` | 答题流程、渲染、认知地图、1080×1350 分享卡、双语切换、localStorage |
+| `favicon.svg` | 站点图标 |
+| `test.mjs` | `node test.mjs`：直接测 `scoring.js`——题量/双语完整性、2000 组 Monte Carlo、井蛙学者定向答案组、行动单、地图点亮、断句、稀有度占位标注 |
 | `SPEC.md` | 设计方案原文（内容与计分的唯一事实来源） |
 | `wrangler.toml` | Cloudflare Pages 配置 |
 
@@ -67,7 +69,7 @@ The full design spec lives in `SPEC.md` (bilingual, v1.0).
 
 Only when a real need appears, add a separate standalone Worker — the static site stays untouched:
 
-1. **Real rarity statistics**: today's rarity figures (9% / 18% / …) are copy placeholders. Replacing them with a real distribution needs a tiny Worker + KV that receives nothing but an anonymous "which animal" count — opt-in only, off by default.
+1. **Real rarity statistics**: today's rarity figures (9% / 18% / …) are copy placeholders, labelled "illustrative rarity" in the UI and on the share card. Replacing them with a real distribution needs a tiny Worker + KV that receives nothing but an anonymous "which animal" count — opt-in only, off by default.
 2. **Timely expedition content**: if a future "daily expedition" must hook into real current events, add a content-aggregation Worker then.
 
 **File layout**
@@ -77,8 +79,10 @@ Only when a real need appears, add a separate standalone Worker — the static s
 | `index.html` | Single-page entry: intro / quiz / teaser / result views |
 | `style.css` | Warm editorial style, mobile-first, system fonts, fully offline |
 | `data.js` | UI strings (zh/en), the 32 questions (bilingual text + per-option scoring), the 8 animals (bilingual verdicts); UMD, shared by browser and Node |
-| `app.js` | Quiz flow, scoring and assignment, cognitive map, 1080×1350 share card, language switching, localStorage |
-| `test.mjs` | `node test.mjs`: structure/bilingual completeness checks, a 2000-run Monte Carlo, and a targeted Frog Scholar answer set |
+| `scoring.js` | Scoring, animal assignment, map states, action-list assembly, sentence splitting — the single implementation, shared by the browser and `test.mjs`; UMD |
+| `app.js` | Quiz flow, rendering, cognitive map, 1080×1350 share card, language switching, localStorage |
+| `favicon.svg` | Site icon |
+| `test.mjs` | `node test.mjs`: tests `scoring.js` directly — structure/bilingual completeness, a 2000-run Monte Carlo, a targeted Frog Scholar set, action lists, map brightening, sentence splitting, rarity placeholder labelling |
 | `SPEC.md` | The design spec, verbatim (single source of truth for content and scoring) |
 | `wrangler.toml` | Cloudflare Pages config |
 
@@ -89,8 +93,8 @@ One square illustration per animal, made by MZ, placed in the repo's `art/` fold
 
 `art/whale.webp` · `art/hummingbird.webp` · `art/owl.webp` · `art/fox.webp` · `art/ant.webp` · `art/migrant.webp` · `art/frog_scholar.webp` · `art/otter.webp`
 
-规格 / Spec：WebP，正方形，当前为 1254×1254，主体居中、四边留白，背景安静（卡面文字区在插画之外，不压图）。PNG 原稿存放在 repo 之外，不作为运行时素材追踪。
-WebP, square, currently 1254×1254, subject centered with margins, quiet background (card text lives outside the illustration). PNG masters are archived outside the repo and are not tracked as runtime assets.
+规格 / Spec：WebP，正方形，当前为 1254×1254，主体居中、四边留白，背景安静（卡面文字区在插画之外，不压图）。PNG 原稿存放在 repo 之外，不作为运行时素材追踪。`art/curious-readers/` 下的四张陪伴场景图（刺猬、翠鸟、章鱼、小熊猫）同样只保留 WebP。
+WebP, square, currently 1254×1254, subject centered with margins, quiet background (card text lives outside the illustration). PNG masters are archived outside the repo and are not tracked as runtime assets. The four companion scenes in `art/curious-readers/` (hedgehog, kingfisher, octopus, red panda) are likewise WebP only.
 
 站点会自动在结果页与分享卡中加载对应插画；缺图时自动回退为排版占位，不报错、不用等齐 8 张。
 The site loads each illustration automatically on the result page and the share card; missing art falls back to a typographic placeholder — no need to wait for all 8.

@@ -10,49 +10,8 @@
   var ANALYSIS = window.INFOVORE.ANALYSIS;
   var DIMS = window.INFOVORE.DIMENSIONS; // breadth, depth, novelty, dissent, reach
 
-  /* ---------- scoring (kept in sync with test.mjs) ---------- */
-  function attainableMax() {
-    var max = { breadth: 0, depth: 0, novelty: 0, dissent: 0, reach: 0 };
-    QUESTIONS.forEach(function (q) {
-      DIMS.forEach(function (d) {
-        var m = 0;
-        q.options.forEach(function (o) { m = Math.max(m, o.score[d] || 0); });
-        max[d] += m;
-      });
-    });
-    return max;
-  }
-  var MAX = attainableMax();
-
-  function computeResult(answers) {
-    var raw = { breadth: 0, depth: 0, novelty: 0, dissent: 0, reach: 0 };
-    var near = 0;
-    answers.forEach(function (optId, i) {
-      var q = QUESTIONS[i];
-      if (!q) return;
-      var opt = null;
-      q.options.forEach(function (o) { if (o.id === optId) opt = o; });
-      if (!opt) return;
-      DIMS.forEach(function (d) { raw[d] += opt.score[d] || 0; });
-      near += opt.score.near || 0;
-    });
-    var norm = {};
-    DIMS.forEach(function (d) { norm[d] = MAX[d] ? Math.round((raw[d] / MAX[d]) * 100) : 0; });
-    if (near >= 4 && norm.reach > 35) norm.reach = 35; // near cap, per SPEC
-    return { raw: raw, scores: norm, near: near, animal: assignAnimal(norm) };
-  }
-
-  // Rule order is part of the design (SPEC §3): first match wins, otter is the fallback.
-  function assignAnimal(s) {
-    if (s.depth >= 75 && s.breadth <= 35 && s.novelty <= 45) return "frog_scholar";
-    if (s.reach >= 75 && s.breadth >= 60 && s.depth < 70) return "migrant";
-    if (s.breadth >= 70 && s.depth <= 40) return "hummingbird";
-    if (s.novelty >= 70 && s.dissent >= 65 && s.breadth >= 55) return "fox";
-    if (s.depth >= 70 && s.reach >= 60) return "whale";
-    if (s.depth >= 65 && s.novelty >= 60 && s.breadth < 60) return "owl";
-    if (s.reach <= 35 && s.dissent <= 50) return "ant";
-    return "otter";
-  }
+  var S = window.INFOVORE_SCORING; // scoring.js — the one shared implementation
+  var computeResult = S.computeResult;
 
   /* ---------- state ---------- */
   function detectLocale() {
@@ -209,36 +168,9 @@
     show("result");
   }
 
-  function mapState(score) {
-    if (score >= 65) return "lit";
-    if (score >= 45) return "half";
-    return "fog";
-  }
-
-  /* ---------- post-test analysis & action list (SPEC: analysis draft v1) ---------- */
-  function bandOf(v) { return v >= 65 ? "high" : v >= 45 ? "mid" : "low"; }
-  function sortedDims(scores, asc) {
-    return DIMS.slice().sort(function (x, y) {
-      var d = asc ? scores[x] - scores[y] : scores[y] - scores[x];
-      return d !== 0 ? d : DIMS.indexOf(x) - DIMS.indexOf(y);
-    });
-  }
-  function actionListFor(r) {
-    var order = sortedDims(r.scores, true); // lowest first
-    var lowest = order[0], second = order[1];
-    var items = [];
-    if (r.scores[lowest] >= 65) {
-      var strongest = sortedDims(r.scores, false)[0];
-      [lowest, second, strongest].forEach(function (d) {
-        items.push({ dim: d, kind: "keep", idx: 0, text: ANALYSIS[d].keep });
-      });
-      return { keep: true, items: items };
-    }
-    items.push({ dim: lowest, kind: "act", idx: 0, text: ANALYSIS[lowest].actions[0] });
-    items.push({ dim: lowest, kind: "act", idx: 1, text: ANALYSIS[lowest].actions[1] });
-    items.push({ dim: second, kind: "act", idx: 0, text: ANALYSIS[second].actions[0] });
-    return { keep: false, items: items };
-  }
+  /* ---------- post-test analysis & action list (logic in scoring.js) ---------- */
+  var bandOf = S.bandOf, sortedDims = S.sortedDims;
+  function actionListFor(r) { return S.actionListFor(r.scores); }
   function actionId(r, it) { return r.ts + ":" + it.dim + ":" + it.kind + ":" + it.idx; }
   function loadDone() {
     try { return JSON.parse(localStorage.getItem("infovore.actions") || "{}"); } catch (e) { return {}; }
@@ -259,6 +191,7 @@
     html += "<h1>" + esc(a.name[loc]) + "</h1>";
     html += '<p class="animal-en">' + esc(a.name[otherLocale()]) + "</p>";
     html += '<span class="rarity">' + esc(fmt(t("result.rarity"), { pct: a.rarity })) + "</span></div>";
+    if (lowOtter(r)) html += '<div class="card low-note"><p>' + esc(t("result.lowProfileNote")) + "</p></div>";
 
     html += '<div class="card"><h2>' + esc(t("result.verdictTitle")) + "</h2><p>" + esc(a.verdict[loc]) + "</p></div>";
     html += '<div class="card"><h2>' + esc(t("result.strengthsTitle")) + "</h2><p>" + esc(a.strengths[loc]) + "</p></div>";
@@ -285,15 +218,16 @@
     html += '<p class="note">' + esc(t("map.hint")) + "</p>";
     DIMS.forEach(function (d) {
       var v = r.scores[d];
-      var st = mapState(v);
-      var label = st === "lit" ? t("map.lit") : st === "half" ? t("map.half") : t("map.fog");
       var acted = actedDims.indexOf(d) >= 0;
+      var level = S.mapLevel(v, acted); // ticking an action brightens the region, state label included
+      var st = S.mapState(level);
+      var label = st === "lit" ? t("map.lit") : st === "half" ? t("map.half") : t("map.fog");
       html += '<div class="map-row state-' + st + (acted ? " acted" : "") + '"><div class="map-top"><span class="map-name">' +
         esc(t("map.regions." + d + ".name")) + '</span><span class="map-state">' + esc(label) + " · " + v + (acted ? " · " + esc(t("analysis.actedTag")) : "") + "</span></div>" +
         '<p class="map-desc">' + esc(t("map.regions." + d + ".desc")) + "</p>" +
-        '<div class="map-meter"><i style="width:' + Math.min(100, Math.max(v, 3) + (acted ? 10 : 0)) + '%"></i></div></div>';
+        '<div class="map-meter"><i style="width:' + Math.max(level, 3) + '%"></i></div></div>';
     });
-    html += '<p style="margin-top:14px"><strong>' + esc(t("map.shapeTitle")) + "：</strong>" + esc(a.map_shape[loc]) + "</p>";
+    html += '<p style="margin-top:14px"><strong>' + esc(t("map.shapeTitle")) + colon() + "</strong>" + esc(a.map_shape[loc]) + "</p>";
     html += "</div>";
 
     html += '<div class="card"><h2>' + esc(t("result.firstStepTitle")) + "</h2><p>" + esc(a.first_step[loc]) + "</p></div>";
@@ -334,20 +268,17 @@
   }
 
   /* ---------- share card: 1080 x 1350 canvas PNG ---------- */
-  function firstSentence(text, loc) {
-    if (loc === "zh") {
-      var i = text.indexOf("。");
-      return i >= 0 ? text.slice(0, i + 1) : text;
-    }
-    var m = text.match(/^[^.]+\./);
-    return m ? m[0] : text;
-  }
+  var firstSentence = S.firstSentence;
+  function colon() { return state.locale === "zh" ? "：" : ": "; }
+  function lowOtter(r) { return r.animal === "otter" && S.isLowProfile(r.scores); }
   function wrapText(ctx, text, maxWidth, byChar) {
     var lines = [];
     if (byChar) {
       var cur = "";
+      /* closing punctuation never starts a line: it hangs at the end of the previous one */
+      var NO_START = "。，、；：！？）」』”’》…—";
       for (var i = 0; i < text.length; i++) {
-        if (ctx.measureText(cur + text[i]).width > maxWidth && cur) { lines.push(cur); cur = ""; }
+        if (ctx.measureText(cur + text[i]).width > maxWidth && cur && NO_START.indexOf(text[i]) < 0) { lines.push(cur); cur = ""; }
         cur += text[i];
       }
       if (cur) lines.push(cur);
@@ -361,6 +292,28 @@
     });
     if (line) lines.push(line);
     return lines;
+  }
+
+  /* Wrap to at most maxLines; if text is cut, the last line ends in an ellipsis. */
+  function fitLines(ctx, text, maxWidth, maxLines, byChar) {
+    var lines = wrapText(ctx, text, maxWidth, byChar);
+    if (lines.length <= maxLines) return lines;
+    lines = lines.slice(0, maxLines);
+    var last = lines[maxLines - 1].replace(/[\s,，、;；:：—-]+$/, "");
+    while (last && ctx.measureText(last + "…").width > maxWidth) last = last.slice(0, -1).replace(/\s+$/, "");
+    lines[maxLines - 1] = last + "…";
+    return lines;
+  }
+  /* Largest font (from sizes) at which the text fits in maxLines; else smallest size with ellipsis. */
+  function fitText(ctx, text, fontFor, sizes, maxWidth, maxLines, byChar) {
+    for (var i = 0; i < sizes.length; i++) {
+      ctx.font = fontFor(sizes[i]);
+      var lines = wrapText(ctx, text, maxWidth, byChar);
+      if (lines.length <= maxLines) return { size: sizes[i], lines: lines };
+    }
+    var size = sizes[sizes.length - 1];
+    ctx.font = fontFor(size);
+    return { size: size, lines: fitLines(ctx, text, maxWidth, maxLines, byChar) };
   }
 
   /* Art convention: MZ supplies one square WebP illustration per animal
@@ -418,44 +371,50 @@
     ctx.fillText(a.name[otherLocale()], 540, 288);
 
     loadArt(r.animal, function (img) {
-      /* illustration zone: square 620x620, x 230..850, y 330..950 */
+      /* illustration zone: square 580x580, x 250..830, y 320..900 */
+      var ART = { x: 250, y: 320, side: 580 };
       if (img) {
         var side = Math.min(img.width, img.height);
-        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 230, 330, 620, 620);
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, ART.x, ART.y, ART.side, ART.side);
       } else {
         ctx.save();
         ctx.strokeStyle = "#d8c9ae"; ctx.lineWidth = 2;
         ctx.setLineDash([10, 10]);
-        ctx.strokeRect(230, 330, 620, 620);
+        ctx.strokeRect(ART.x, ART.y, ART.side, ART.side);
         ctx.setLineDash([]);
         ctx.fillStyle = "#e9dcc3";
-        ctx.beginPath(); ctx.arc(540, 640, 150, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(540, 610, 140, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#b4551f";
-        ctx.font = "700 150px Georgia, serif";
-        ctx.fillText(a.name.en.charAt(0), 540, 695);
+        ctx.font = "700 140px Georgia, serif";
+        ctx.fillText(a.name.en.charAt(0), 540, 660);
         ctx.restore();
       }
 
+      var byChar = loc === "zh";
+      /* verdict: up to 3 lines, shrinking from 44px to 36px before ellipsizing */
+      var verdictText = lowOtter(r) ? t("share.lowProfileVerdict") : firstSentence(a.verdict[loc], loc);
       ctx.fillStyle = "#2b2620";
-      ctx.font = "44px Georgia, 'Songti SC', serif";
-      var verdictLines = wrapText(ctx, firstSentence(a.verdict[loc], loc), 880, loc === "zh");
-      var y = 1032;
-      verdictLines.slice(0, 2).forEach(function (ln) { ctx.fillText(ln, 540, y); y += 58; });
+      var v = fitText(ctx, verdictText, function (px) { return px + "px Georgia, 'Songti SC', serif"; },
+        [42, 38, 35], 900, 3, byChar);
+      var lh = Math.round(v.size * 1.3);
+      var y = 970;
+      v.lines.forEach(function (ln) { ctx.fillText(ln, 540, y); y += lh; });
 
-      ctx.font = "600 36px -apple-system, 'PingFang SC', sans-serif";
+      ctx.font = "600 34px -apple-system, 'PingFang SC', sans-serif";
       ctx.fillStyle = "#b4551f";
-      ctx.fillText(fmt(t("share.rarityLabel"), { pct: a.rarity }), 540, y + 42);
+      y += 8;
+      ctx.fillText(fmt(t("share.rarityLabel"), { pct: a.rarity }), 540, y);
 
-      ctx.font = "33px Georgia, 'Songti SC', serif";
       ctx.fillStyle = "#2b2620";
-      var blind = t("share.blindspotLabel") + (loc === "zh" ? "：" : ": ") + firstSentence(a.blindspot[loc], loc);
-      var blindLines = wrapText(ctx, blind, 880, loc === "zh");
-      var by = y + 108;
-      blindLines.slice(0, 2).forEach(function (ln) { ctx.fillText(ln, 540, by); by += 46; });
+      var blind = t("share.blindspotLabel") + colon() + firstSentence(a.blindspot[loc], loc);
+      var bl = fitText(ctx, blind, function (px) { return px + "px Georgia, 'Songti SC', serif"; },
+        [32, 29, 27], 900, 2, byChar);
+      var by = y + 54;
+      bl.lines.forEach(function (ln) { ctx.fillText(ln, 540, by); by += Math.round(bl.size * 1.35); });
 
       ctx.font = "26px Georgia, serif";
       ctx.fillStyle = "#7a6f5f";
-      ctx.fillText(t("share.footer"), 540, 1288);
+      ctx.fillText(t("share.footer"), 540, 1290);
       cb(canvas);
     });
   }

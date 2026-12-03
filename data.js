@@ -34,7 +34,8 @@
       },
       "result": {
         "youAre": "你的信息动物是",
-        "rarity": "只占 {pct}% 的人是这一型",
+        "rarity": "示意稀有度 {pct}%（占位数字，待真实数据校准）",
+        "lowProfileNote": "说明：你被判为水獭，是因为没有哪一维突出，而不是五维都亮——你的五维整体还在雾里（平均不到 45 分）。下面「全场最健康」的说法对你来说还言之过早；先从行动单里最弱的那一维开始。",
         "verdictTitle": "判词",
         "strengthsTitle": "你的强项",
         "blindspotTitle": "你的盲区",
@@ -93,12 +94,13 @@
       },
       "share": {
         "blindspotLabel": "盲区",
-        "rarityLabel": "稀有度 {pct}%",
+        "rarityLabel": "示意稀有度 {pct}%",
+        "lowProfileVerdict": "什么都碰一点，但哪一处都还没点亮——整张地图还在雾里。",
         "footer": "infovore · 信息动物测试",
         "system": "分享到…",
         "copyCaption": "复制配文",
         "copied": "配文已复制",
-        "caption": "我是{animal}，只占 {pct}% 的人是这一型。我的盲区：{blind} 你是哪种信息动物？来测测：{url}"
+        "caption": "我是{animal}（示意稀有度 {pct}%）。我的盲区：{blind} 你是哪种信息动物？来测测：{url}"
       },
       "lang": {
         "zh": "中文",
@@ -128,7 +130,8 @@
       },
       "result": {
         "youAre": "Your information animal is",
-        "rarity": "Only {pct}% of people are this type",
+        "rarity": "Illustrative rarity {pct}% (placeholder until calibrated with real data)",
+        "lowProfileNote": "Note: you landed on Otter because no single dimension stands out, not because all five are bright — your profile is still mostly fog (average under 45). The \"healthiest type\" line below is premature for you; start with the weakest dimension in your action list.",
         "verdictTitle": "The verdict",
         "strengthsTitle": "Your strengths",
         "blindspotTitle": "Your blind spot",
@@ -187,12 +190,13 @@
       },
       "share": {
         "blindspotLabel": "Blind spot",
-        "rarityLabel": "Rarity {pct}%",
+        "rarityLabel": "Illustrative rarity {pct}%",
+        "lowProfileVerdict": "A little of everything, nothing lit yet — the whole map is still in fog.",
         "footer": "infovore · What's Your Information Animal?",
         "system": "Share…",
         "copyCaption": "Copy caption",
         "copied": "Caption copied",
-        "caption": "I'm {animal} — only {pct}% of people are this type. My blind spot: {blind} What's your information animal? Take the test: {url}"
+        "caption": "I'm {animal} (illustrative rarity {pct}%). My blind spot: {blind} What's your information animal? Take the test: {url}"
       },
       "lang": {
         "zh": "中文",
