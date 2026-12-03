@@ -7,6 +7,9 @@ Draft copy for MZ's review, not code. Logic: the result page assembles it from t
 文案口径：解读说现象不贴标签；建议必须是「今天就能做的一次性小动作」，不写「多读书」「开阔视野」这类空话。每条行动带一个可核验的完成标准。
 Tone: interpretations describe what is, without labeling the person; every action is a one-off small step doable today, with a checkable completion standard. No "read more books" filler.
 
+> **2026-12-03 更新 / Update：** 行动已迁入干预库 `library.js`（每维 6 条，含原 2 条的入库版改写），本文件下方的「行动」与拼装规则为 v1 草稿存档；现行抽取规则：最低维 2 条 + 次低维 1 条，本轮之前完成的条目不再抽，某维抽完顺延到次弱维。逐条核对见 `INTERVENTIONS.md`。
+> Actions now live in the intervention library `library.js` (6 per dimension, including entry-standard rewrites of the original 2). The actions and assembly rule below are the archived v1 draft; the live rule: 2 from the lowest + 1 from the second-lowest, items finished in an earlier round are not drawn again, and an exhausted dimension passes its slots to the next-weakest. Per-item review: `INTERVENTIONS.md`.
+
 ---
 
 ## 一、逐维解读 / Per-Dimension Interpretations

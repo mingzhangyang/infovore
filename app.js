@@ -10,49 +10,8 @@
   var ANALYSIS = window.INFOVORE.ANALYSIS;
   var DIMS = window.INFOVORE.DIMENSIONS; // breadth, depth, novelty, dissent, reach
 
-  /* ---------- scoring (kept in sync with test.mjs) ---------- */
-  function attainableMax() {
-    var max = { breadth: 0, depth: 0, novelty: 0, dissent: 0, reach: 0 };
-    QUESTIONS.forEach(function (q) {
-      DIMS.forEach(function (d) {
-        var m = 0;
-        q.options.forEach(function (o) { m = Math.max(m, o.score[d] || 0); });
-        max[d] += m;
-      });
-    });
-    return max;
-  }
-  var MAX = attainableMax();
-
-  function computeResult(answers) {
-    var raw = { breadth: 0, depth: 0, novelty: 0, dissent: 0, reach: 0 };
-    var near = 0;
-    answers.forEach(function (optId, i) {
-      var q = QUESTIONS[i];
-      if (!q) return;
-      var opt = null;
-      q.options.forEach(function (o) { if (o.id === optId) opt = o; });
-      if (!opt) return;
-      DIMS.forEach(function (d) { raw[d] += opt.score[d] || 0; });
-      near += opt.score.near || 0;
-    });
-    var norm = {};
-    DIMS.forEach(function (d) { norm[d] = MAX[d] ? Math.round((raw[d] / MAX[d]) * 100) : 0; });
-    if (near >= 4 && norm.reach > 35) norm.reach = 35; // near cap, per SPEC
-    return { raw: raw, scores: norm, near: near, animal: assignAnimal(norm) };
-  }
-
-  // Rule order is part of the design (SPEC §3): first match wins, otter is the fallback.
-  function assignAnimal(s) {
-    if (s.depth >= 75 && s.breadth <= 35 && s.novelty <= 45) return "frog_scholar";
-    if (s.reach >= 75 && s.breadth >= 60 && s.depth < 70) return "migrant";
-    if (s.breadth >= 70 && s.depth <= 40) return "hummingbird";
-    if (s.novelty >= 70 && s.dissent >= 65 && s.breadth >= 55) return "fox";
-    if (s.depth >= 70 && s.reach >= 60) return "whale";
-    if (s.depth >= 65 && s.novelty >= 60 && s.breadth < 60) return "owl";
-    if (s.reach <= 35 && s.dissent <= 50) return "ant";
-    return "otter";
-  }
+  var S = window.INFOVORE_SCORING; // scoring.js — the one shared implementation
+  var computeResult = S.computeResult;
 
   /* ---------- state ---------- */
   function detectLocale() {
@@ -70,10 +29,84 @@
     teaserAfter: 0,          // 10 or 20 while a teaser is showing
     result: null             // {animal, scores, near, answers, ts}
   };
-  try {
-    var savedResult = localStorage.getItem("infovore.result");
-    if (savedResult) state.result = JSON.parse(savedResult);
-  } catch (e) {}
+  /* All local storage, "infovore." keys only:
+   *   result   last result {animal, scores, near, answers, ts}
+   *   history  [{animal, scores, ts}] every test, oldest first
+   *   done     {itemId: finishedTs} actions & expeditions ticked off
+   *   notes    {expeditionId: "one line"} optional reflections
+   *   period   retest reminder period in days (30/60/90)
+   *   locale   zh | en
+   * (v1's "actions" key is migrated into "done" once, then removed.) */
+  var storage = null;
+  try { storage = localStorage; } catch (e) {}
+  var records = S.localRecords(storage), generation = records.generation();
+  var store, lastMap = null, lastWeek = null, weekTimer;
+  function getJSON(key, fallback) { return records.read(generation, key, fallback); }
+  function setJSON(key, val) {
+    if (records.write(generation, key, val)) return true;
+    resetAfterClear(); return false;
+  }
+  function loadRecords() {
+    state.result = getJSON("result", null);
+    if (state.result && !(state.result.scores && state.result.animal && state.result.ts)) state.result = null;
+    store = { done: getJSON("done", {}), notes: getJSON("notes", {}), history: getJSON("history", []),
+      period: S.normPeriod(getJSON("period", 30)) };
+    if (state.result) {
+      store.history = S.historyWith(store.history, state.result);
+      records.write(generation, "history", store.history);
+    }
+    var original = JSON.stringify(store.done), legacy = getJSON("actions", null);
+    if (legacy) store.done = S.migrateLegacyActions(legacy, store.done);
+    store.done = S.normalizeKeepCompletions(store.done, store.history);
+    if (legacy || JSON.stringify(store.done) !== original) {
+      if (records.write(generation, "done", store.done) && legacy) records.remove(generation, "actions");
+    }
+  }
+  function resetAfterClear() {
+    generation = records.generation();
+    state.idx = 0; state.answers = []; state.teaserAfter = 0;
+    lastMap = null; lastWeek = null;
+    loadRecords();
+    views.result.innerHTML = ""; views.quiz.innerHTML = ""; views.teaser.innerHTML = "";
+    renderIntro();
+  }
+  function ensureGeneration() {
+    if (generation === records.generation()) return true;
+    resetAfterClear(); return false;
+  }
+  // A retest does not change the deletion generation. Refresh stale results
+  // without interrupting a quiz in progress.
+  function syncLatestResult() {
+    if (!ensureGeneration()) return false;
+    if (state.view === "quiz" || state.view === "teaser") return true;
+    var latest = getJSON("result", state.result);
+    if ((latest && latest.ts) === (state.result && state.result.ts)) return true;
+    state.result = latest;
+    lastMap = null; lastWeek = null;
+    store.history = getJSON("history", store.history);
+    store.period = S.normPeriod(getJSON("period", store.period));
+    if (state.view === "result" && latest) renderResult();
+    else renderIntro();
+    return false;
+  }
+  function ensureAssignment(g, round, week, id, expedition) {
+    if (!syncLatestResult() || state.view !== "result" || generation !== g ||
+        !state.result || state.result.ts !== round) return false;
+    if (week !== S.weeklyStart(round, Date.now())) {
+      rerenderKeepingScroll(); return false;
+    }
+    store.done = getJSON("done", store.done);
+    var valid;
+    if (expedition) {
+      var exp = S.expeditionFor(state.result.scores, store.done, week);
+      valid = exp && exp.id === id;
+    } else {
+      valid = S.actionListFor(state.result.scores, store.done, week, round).items.some(function (it) { return it.id === id; });
+    }
+    if (!valid) rerenderKeepingScroll();
+    return !!valid;
+  }
+  loadRecords();
 
   function t(path) {
     var node = UI[state.locale];
@@ -106,6 +139,7 @@
   };
   function show(view) {
     state.view = view;
+    if (view !== "result") clearTimeout(weekTimer);
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== view; });
     document.documentElement.lang = state.locale === "zh" ? "zh-CN" : "en";
     document.getElementById("lang-zh").classList.toggle("active", state.locale === "zh");
@@ -123,16 +157,22 @@
     html += '<div class="center"><button class="btn" id="btn-start">' + esc(t("intro.start")) + "</button></div>";
     if (state.result) {
       html += '<div class="actions"><button class="btn secondary" id="btn-resume">' + esc(t("intro.resume")) + "</button></div>";
+      var rs = S.retestStatus(state.result.ts, store.period, Date.now());
+      if (rs.due) html += '<p class="note center" style="margin-top:12px">' + esc(fmt(t("retest.introDue"), { days: rs.days })) + "</p>";
     }
     html += '<p class="meta" style="margin-top:18px">' + esc(t("intro.meta")) + "</p>";
     views.intro.innerHTML = html;
     document.getElementById("btn-start").addEventListener("click", startQuiz);
     var resume = document.getElementById("btn-resume");
-    if (resume) resume.addEventListener("click", function () { renderResult(); show("result"); });
+    if (resume) resume.addEventListener("click", function () {
+      syncLatestResult();
+      if (state.view === "intro" && state.result) { renderResult(); show("result"); }
+    });
     show("intro");
   }
 
   function startQuiz() {
+    if (!ensureGeneration()) return;
     state.idx = 0;
     state.answers = [];
     renderQuestion();
@@ -199,155 +239,295 @@
   }
 
   function finish() {
+    if (!ensureGeneration()) return;
     var r = computeResult(state.answers);
+    store.history = getJSON("history", store.history);
+    var latest = getJSON("result", state.result);
+    if (latest) store.history = S.historyWith(store.history, latest);
+    var previous = store.history[store.history.length - 1];
     state.result = {
       animal: r.animal, scores: r.scores, near: r.near,
-      answers: state.answers.slice(), ts: Date.now()
+      answers: state.answers.slice(), ts: Math.max(Date.now(), previous ? previous.ts + 1 : 0)
     };
-    try { localStorage.setItem("infovore.result", JSON.stringify(state.result)); } catch (e) {}
+    if (!setJSON("result", state.result)) return;
+    store.history = S.historyWith(store.history, state.result);
+    if (!setJSON("history", store.history)) return;
     renderResult();
     show("result");
   }
 
-  function mapState(score) {
-    if (score >= 65) return "lit";
-    if (score >= 45) return "half";
-    return "fog";
+  /* ---------- result page ----------
+   * Order: who you are → the map (main visual) → verdict & art → analysis
+   * → interventions (expedition + actions) → retest & history → share. */
+  function regionName(d) { return t("map.regions." + d + ".name"); }
+  function animalName(key) { return ANIMALS[key] ? ANIMALS[key].name[state.locale] : key; }
+  function stateLabel(st) { return st === "lit" ? t("map.lit") : st === "half" ? t("map.half") : t("map.fog"); }
+  function fmtDate(ts) {
+    var d = new Date(ts);
+    return state.locale === "zh"
+      ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日"
+      : d.toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" });
   }
-
-  /* ---------- post-test analysis & action list (SPEC: analysis draft v1) ---------- */
-  function bandOf(v) { return v >= 65 ? "high" : v >= 45 ? "mid" : "low"; }
-  function sortedDims(scores, asc) {
-    return DIMS.slice().sort(function (x, y) {
-      var d = asc ? scores[x] - scores[y] : scores[y] - scores[x];
-      return d !== 0 ? d : DIMS.indexOf(x) - DIMS.indexOf(y);
-    });
+  function itemMeta(it) {
+    return fmt(t("library.meta"), { step: it.step, min: it.minutes, form: t("library.forms." + it.form) });
   }
-  function actionListFor(r) {
-    var order = sortedDims(r.scores, true); // lowest first
-    var lowest = order[0], second = order[1];
-    var items = [];
-    if (r.scores[lowest] >= 65) {
-      var strongest = sortedDims(r.scores, false)[0];
-      [lowest, second, strongest].forEach(function (d) {
-        items.push({ dim: d, kind: "keep", idx: 0, text: ANALYSIS[d].keep });
-      });
-      return { keep: true, items: items };
-    }
-    items.push({ dim: lowest, kind: "act", idx: 0, text: ANALYSIS[lowest].actions[0] });
-    items.push({ dim: lowest, kind: "act", idx: 1, text: ANALYSIS[lowest].actions[1] });
-    items.push({ dim: second, kind: "act", idx: 0, text: ANALYSIS[second].actions[0] });
-    return { keep: false, items: items };
+  function previousEntry(r) {
+    var h = store.history, last = h[h.length - 1];
+    return h.length >= 2 && last.ts === r.ts ? h[h.length - 2] : null;
   }
-  function actionId(r, it) { return r.ts + ":" + it.dim + ":" + it.kind + ":" + it.idx; }
-  function loadDone() {
-    try { return JSON.parse(localStorage.getItem("infovore.actions") || "{}"); } catch (e) { return {}; }
-  }
-  function saveDone(d) { try { localStorage.setItem("infovore.actions", JSON.stringify(d)); } catch (e) {} }
 
   function renderResult() {
     var r = state.result;
     if (!r) { renderIntro(); return; }
-    var a = ANIMALS[r.animal];
-    var loc = state.locale;
-    var list = actionListFor(r);
-    var doneMap = loadDone();
-    var actedDims = [];
-    list.items.forEach(function (it) { if (doneMap[actionId(r, it)] && actedDims.indexOf(it.dim) < 0) actedDims.push(it.dim); });
+    var a = S.resultCopy(r);
+    var loc = state.locale, renderedGeneration = generation;
+    store.done = getJSON("done", store.done);
+    store.notes = getJSON("notes", store.notes);
+    store.history = S.historyWith(getJSON("history", store.history), r);
+    store.period = S.normPeriod(getJSON("period", store.period));
+    var cycle = S.weeklyStart(r.ts, Date.now());
+    lastWeek = cycle;
+    clearTimeout(weekTimer);
+    weekTimer = setTimeout(function () { if (state.view === "result" && ensureGeneration()) rerenderKeepingScroll(); },
+      Math.max(1, cycle + 7 * S.DAY - Date.now()));
+    var list = S.actionListFor(r.scores, store.done, cycle, r.ts);
+    var exp = S.expeditionFor(r.scores, store.done, cycle);
+    var acted = S.actedDims(Object.keys(store.done), store.done, r.ts);
+    var levels = {};
+    DIMS.forEach(function (d) { levels[d] = S.mapLevel(r.scores[d], acted.indexOf(d) >= 0); });
+    var same = lastMap && lastMap.ts === r.ts;
+    var prevLevels = same ? lastMap.levels : null, prevActed = same ? lastMap.acted : null;
+    lastMap = { ts: r.ts, levels: levels, acted: acted };
+
     var html = "";
     html += '<div class="result-head"><div class="you-are">' + esc(t("result.youAre")) + "</div>";
     html += "<h1>" + esc(a.name[loc]) + "</h1>";
     html += '<p class="animal-en">' + esc(a.name[otherLocale()]) + "</p>";
     html += '<span class="rarity">' + esc(fmt(t("result.rarity"), { pct: a.rarity })) + "</span></div>";
+    if (lowOtter(r)) html += '<div class="card low-note"><p>' + esc(t("result.lowProfileNote")) + "</p></div>";
+
+    var prev = previousEntry(r);
+    var report = prev ? S.migrationReport(prev, r, store.done, store.period) : null;
+    if (report) html += migrationHtml(report);
+
+    /* the map — main visual */
+    html += '<div class="card map-card"><h2>' + esc(t("map.title")) + "</h2>";
+    html += '<p class="note">' + esc(t("map.hint")) + "</p>";
+    var labels = {}, values = {};
+    DIMS.forEach(function (d) { labels[d] = regionName(d); values[d] = r.scores[d] + " · " + stateLabel(S.mapState(levels[d])); });
+    html += '<div class="map-frame" id="map-frame">' + window.INFOVORE_MAP.render({
+      levels: levels, prev: prevLevels, acted: acted, prevActed: prevActed, labels: labels, values: values, aria: t("map.aria"), uid: "m" + r.ts
+    }) + "</div>";
+    html += '<p class="map-shape"><strong>' + esc(t("map.shapeTitle")) + colon() + "</strong>" + esc(a.map_shape[loc]) + "</p>";
+    html += '<div class="mapfoot"><div class="mapfoot-title">' + esc(t("map.footTitle")) + "</div>";
+    DIMS.forEach(function (d) {
+      var st = S.mapState(levels[d]), isActed = acted.indexOf(d) >= 0;
+      html += '<div class="mapfoot-row state-' + st + '">' +
+        '<span class="mapfoot-name">' + esc(regionName(d)) + '<small>' + esc(t("dims." + d)) + "</small></span>" +
+        '<span class="dim-track"><span class="dim-fill" style="display:block;width:' + Math.max(r.scores[d], 2) + '%"></span></span>' +
+        '<span class="dim-val">' + r.scores[d] + "</span>" +
+        '<span class="map-state">' + esc(stateLabel(st)) + (isActed ? " · " + esc(t("map.actedMark")) : "") + "</span></div>";
+    });
+    html += "</div></div>";
 
     html += '<div class="card"><h2>' + esc(t("result.verdictTitle")) + "</h2><p>" + esc(a.verdict[loc]) + "</p></div>";
     html += '<div class="card"><h2>' + esc(t("result.strengthsTitle")) + "</h2><p>" + esc(a.strengths[loc]) + "</p></div>";
     html += '<div class="animal-art" id="animal-art"></div>';
     html += '<div class="card blindspot"><h2>' + esc(t("result.blindspotTitle")) + "</h2><p>" + esc(a.blindspot[loc]) + "</p></div>";
 
-    html += '<div class="card"><h2>' + esc(t("result.dimsTitle")) + "</h2>";
-    DIMS.forEach(function (d) {
-      var v = r.scores[d];
-      html += '<div class="dim-row"><span>' + esc(t("dims." + d)) + '</span>' +
-        '<span class="dim-track"><span class="dim-fill" style="display:block;width:' + v + '%"></span></span>' +
-        '<span class="dim-val">' + v + "</span></div>";
-      html += '<p class="dim-note">' + esc(ANALYSIS[d][bandOf(v)][loc]) + "</p>";
-    });
-    html += "</div>";
-
-    /* analysis: strongest / weakest verdicts */
-    var desc = sortedDims(r.scores, false), asc = sortedDims(r.scores, true);
+    /* analysis: strongest / weakest, then each dimension's band reading */
+    var desc = S.sortedDims(r.scores, false), asc = S.sortedDims(r.scores, true);
     html += '<div class="card"><h2>' + esc(t("analysis.title")) + "</h2>";
-    html += '<p class="analysis-line">' + esc(fmt(ANALYSIS.templates.strongest[loc], { dim: t("dims." + desc[0]), score: r.scores[desc[0]] })) + "</p>";
-    html += '<p class="analysis-line">' + esc(fmt(ANALYSIS.templates.weakest[loc], { dim: t("dims." + asc[0]), score: r.scores[asc[0]] })) + "</p></div>";
-
-    html += '<div class="card"><h2>' + esc(t("map.title")) + "</h2>";
-    html += '<p class="note">' + esc(t("map.hint")) + "</p>";
+    html += '<p class="analysis-line">' + esc(fmt((a.strongest || ANALYSIS.templates.strongest)[loc], { dim: t("dims." + desc[0]), score: r.scores[desc[0]] })) + "</p>";
+    html += '<p class="analysis-line">' + esc(fmt(ANALYSIS.templates.weakest[loc], { dim: t("dims." + asc[0]), score: r.scores[asc[0]] })) + "</p>";
+    html += '<h3 class="sub">' + esc(t("result.dimsTitle")) + "</h3>";
     DIMS.forEach(function (d) {
-      var v = r.scores[d];
-      var st = mapState(v);
-      var label = st === "lit" ? t("map.lit") : st === "half" ? t("map.half") : t("map.fog");
-      var acted = actedDims.indexOf(d) >= 0;
-      html += '<div class="map-row state-' + st + (acted ? " acted" : "") + '"><div class="map-top"><span class="map-name">' +
-        esc(t("map.regions." + d + ".name")) + '</span><span class="map-state">' + esc(label) + " · " + v + (acted ? " · " + esc(t("analysis.actedTag")) : "") + "</span></div>" +
-        '<p class="map-desc">' + esc(t("map.regions." + d + ".desc")) + "</p>" +
-        '<div class="map-meter"><i style="width:' + Math.min(100, Math.max(v, 3) + (acted ? 10 : 0)) + '%"></i></div></div>';
+      html += '<p class="dim-note"><strong>' + esc(t("dims." + d)) + " · " + r.scores[d] + "</strong> " + esc(ANALYSIS[d][S.bandOf(r.scores[d])][loc]) + "</p>";
     });
-    html += '<p style="margin-top:14px"><strong>' + esc(t("map.shapeTitle")) + "：</strong>" + esc(a.map_shape[loc]) + "</p>";
     html += "</div>";
 
     html += '<div class="card"><h2>' + esc(t("result.firstStepTitle")) + "</h2><p>" + esc(a.first_step[loc]) + "</p></div>";
 
+    html += expeditionHtml(exp, r);
+
+    /* weekly action list, drawn from the library */
     html += '<div class="card"><h2>' + esc(t("analysis.actionsTitle")) + "</h2>";
     if (list.keep) html += '<p class="note">' + esc(t("analysis.keepIntro")) + "</p>";
+    else html += '<p class="note">' + esc(fmt(t("library.because"), { region: regionName(asc[0]) })) + "</p>";
     html += '<div class="action-list">';
     list.items.forEach(function (it) {
-      var id = actionId(r, it);
-      html += '<label class="action-item"><input type="checkbox" data-action="' + esc(id) + '"' + (doneMap[id] ? " checked" : "") + "><span>" + esc(it.text[loc]) + "</span></label>";
+      var checked = !!store.done[it.id];
+      html += '<label class="action-item"><input type="checkbox" data-item="' + esc(it.id) + '"' + (checked ? " checked" : "") + '><span class="action-body">' +
+        '<span class="action-text">' + esc(it.text[loc]) + "</span>";
+      if (it.kind === "act") {
+        html += '<span class="action-meta">' + esc(itemMeta(it)) + " · " + esc(regionName(it.dim)) + "</span>";
+        html += '<span class="action-done">' + esc(t("library.doneLabel")) + esc(it.done[loc]) + "</span>";
+        if (it.bridge) html += '<span class="action-done">' + esc(t("library.bridgeLabel")) + esc(it.bridge[loc]) + "</span>";
+      }
+      html += "</span></label>";
     });
     html += "</div></div>";
+
+    html += retestHtml(r);
 
     html += '<div class="actions"><button class="btn" id="btn-share-system">' + esc(t("share.system")) + "</button>" +
       '<button class="btn secondary" id="btn-share">' + esc(t("result.share")) + "</button>" +
       '<button class="btn secondary" id="btn-copy">' + esc(t("share.copyCaption")) + "</button>" +
-      '<button class="btn secondary" id="btn-retake">' + esc(t("result.retake")) + "</button></div>";
+      (report ? '<button class="btn secondary" id="btn-mig-card">' + esc(t("migration.share")) + "</button>" : "") +
+      "</div>";
 
     views.result.innerHTML = html;
+    window.INFOVORE_MAP.animate(document.getElementById("map-frame"));
+    var artBox = document.getElementById("animal-art");
     loadArt(r.animal, function (img) {
-      var box = document.getElementById("animal-art");
-      if (box && img) { box.appendChild(img); box.classList.add("has-art"); }
+      if (artBox && artBox === document.getElementById("animal-art") && img) {
+        artBox.appendChild(img); artBox.classList.add("has-art");
+      }
     });
     document.getElementById("btn-share").addEventListener("click", function () { downloadCard(a, r); });
     document.getElementById("btn-share-system").addEventListener("click", function () { systemShare(a, r); });
     document.getElementById("btn-copy").addEventListener("click", function (ev) { copyCaption(a, r, ev.target); });
-    document.getElementById("btn-retake").addEventListener("click", startQuiz);
-    views.result.querySelectorAll("input[data-action]").forEach(function (cb) {
+    if (report) document.getElementById("btn-mig-card").addEventListener("click", function () { downloadMigrationCard(prev, r, report); });
+    views.result.querySelectorAll("input[data-item]").forEach(function (cb) {
       cb.addEventListener("change", function () {
-        var d = loadDone();
-        if (cb.checked) d[cb.getAttribute("data-action")] = 1; else delete d[cb.getAttribute("data-action")];
-        saveDone(d);
-        var y = window.scrollY;
-        renderResult();
-        window.scrollTo(0, y);
+        setDone(renderedGeneration, r.ts, cycle, cb.getAttribute("data-item"), cb.checked, false);
       });
     });
+    var expBtn = document.getElementById("btn-exp-done");
+    if (expBtn) expBtn.addEventListener("click", function () {
+      setDone(renderedGeneration, r.ts, cycle, expBtn.getAttribute("data-item"), expBtn.getAttribute("data-done") !== "1", true);
+    });
+    var note = document.getElementById("exp-note");
+    if (note) note.addEventListener("input", function () {
+      var id = note.getAttribute("data-item");
+      if (!ensureAssignment(renderedGeneration, r.ts, cycle, id, true) || !store.done[id]) return;
+      store.notes = getJSON("notes", store.notes);
+      if (note.value.trim()) store.notes[id] = note.value.slice(0, 280); else delete store.notes[id];
+      if (syncLatestResult()) setJSON("notes", store.notes);
+    });
+    var period = document.getElementById("sel-period");
+    if (period) period.addEventListener("change", function () {
+      if (!ensureGeneration()) return;
+      store.period = S.normPeriod(period.value);
+      if (setJSON("period", store.period)) rerenderKeepingScroll();
+    });
+    document.getElementById("btn-retake").addEventListener("click", startQuiz);
+    document.getElementById("btn-clear").addEventListener("click", clearAll);
+  }
+
+  function rerenderKeepingScroll() {
+    if (!syncLatestResult() || state.view !== "result") return;
+    var y = window.scrollY;
+    renderResult();
+    window.scrollTo(0, y);
+  }
+  function setDone(g, round, week, id, on, expedition) {
+    if (!ensureAssignment(g, round, week, id, expedition)) return;
+    if (on) {
+      if (!store.done[id]) store.done[id] = Math.max(Date.now(), week);
+    } else delete store.done[id];
+    if (syncLatestResult() && setJSON("done", store.done)) rerenderKeepingScroll();
+  }
+  function clearAll() {
+    if (!window.confirm(t("retest.clearConfirm"))) return;
+    if (records.clear() === null) {
+      window.alert(state.locale === "zh" ? "无法清除本地记录，请检查浏览器存储权限后重试。" : "Could not clear local records. Check browser storage permissions and try again.");
+      return;
+    }
+    resetAfterClear();
+  }
+
+  function expeditionHtml(exp, r) {
+    var loc = state.locale;
+    var html = '<div class="card expedition"><h2>' + esc(t("expedition.title")) + "</h2>";
+    if (!exp) return html + "<p>" + esc(t("expedition.exhausted")) + "</p></div>";
+    var x = exp.item, isDone = !!store.done[x.id];
+    html += '<h3 class="exp-title">' + esc(x.title[loc]) + "</h3>";
+    html += '<p class="action-meta">' + esc(itemMeta(x)) + "</p>";
+    html += '<dl class="exp-dl">' +
+      "<dt>" + esc(t("expedition.why")) + "</dt><dd>" + esc(x.why[loc]) + "</dd>" +
+      "<dt>" + esc(t("expedition.bridge")) + "</dt><dd>" + esc(x.bridge[loc]) + "</dd>" +
+      "<dt>" + esc(t("expedition.how")) + "</dt><dd>" + esc(x.how[loc]) + "</dd>" +
+      "<dt>" + esc(t("expedition.done")) + "</dt><dd>" + esc(x.done[loc]) + "</dd></dl>";
+    html += '<p class="note">' + esc(t("expedition.noLinks")) + " " + esc(fmt(t("expedition.lights"), { region: regionName(exp.dim) })) + "</p>";
+    if (isDone) {
+      html += '<div class="exp-status"><span class="done-tag">✓ ' + esc(t("expedition.doneTag")) + "</span>" +
+        '<button type="button" class="link-btn" id="btn-exp-done" data-item="' + esc(x.id) + '" data-done="1">' + esc(t("expedition.undo")) + "</button></div>";
+      html += '<label class="exp-note-label" for="exp-note">' + esc(t("expedition.noteLabel")) + "</label>" +
+        '<textarea id="exp-note" data-item="' + esc(x.id) + '" maxlength="280" rows="2" placeholder="' + esc(t("expedition.notePlaceholder")) + '">' +
+        esc(store.notes[x.id] || "") + "</textarea>";
+    } else {
+      html += '<button type="button" class="btn small" id="btn-exp-done" data-item="' + esc(x.id) + '" data-done="0">' + esc(t("expedition.markDone")) + "</button>";
+    }
+    return html + "</div>";
+  }
+
+  function retestHtml(r) {
+    var rs = S.retestStatus(r.ts, store.period, Date.now());
+    var key = rs.days === 0 ? "retest.today" : rs.due ? "retest.due" : "retest.notDue";
+    var html = '<div class="card retest"><h2>' + esc(t("retest.title")) + "</h2>";
+    html += "<p>" + esc(fmt(t(key), { days: rs.days, period: rs.period })) + "</p>";
+    html += '<div class="retest-row"><label for="sel-period">' + esc(t("retest.periodLabel")) + '</label><select id="sel-period">';
+    S.PERIODS.forEach(function (n) {
+      html += '<option value="' + n + '"' + (n === store.period ? " selected" : "") + ">" + esc(fmt(t("retest.periodOption"), { n: n })) + "</option>";
+    });
+    html += '</select><button class="btn small" id="btn-retake">' + esc(t("retest.retakeNow")) + "</button></div>";
+    html += '<h3 class="sub">' + esc(t("retest.historyTitle")) + '</h3><ol class="history">';
+    store.history.slice().reverse().forEach(function (h) {
+      html += "<li>" + esc(fmt(t("retest.historyItem"), { date: fmtDate(h.ts), animal: animalName(h.animal) })) + "</li>";
+    });
+    html += "</ol>";
+    html += '<button type="button" class="link-btn danger" id="btn-clear">' + esc(t("retest.clear")) + "</button></div>";
+    return html;
+  }
+
+  function migrationHtml(m) {
+    var html = '<div class="card migration"><h2>' + esc(t("migration.title")) + "</h2>";
+    html += '<p class="mig-line">' + esc(m.changed
+      ? fmt(t("migration.changed"), { from: animalName(m.from), to: animalName(m.to) })
+      : fmt(t("migration.same"), { animal: animalName(m.to) })) + "</p>";
+    html += '<p class="note">' + esc(fmt(t("migration.interval"), { days: m.days })) +
+      (m.short ? " " + esc(fmt(t("migration.intervalShort"), { period: m.period })) : "") + "</p>";
+    if (!m.changed) html += "<p>" + esc(t("migration.sameBody")) + "</p>";
+    html += '<h3 class="sub">' + esc(t("migration.litTitle")) + "</h3>";
+    html += "<p>" + (m.lit.length ? esc(m.lit.map(regionName).join(" · ")) : esc(t("migration.litNone"))) + "</p>";
+    html += '<h3 class="sub">' + esc(t("migration.keptTitle")) + "</h3>";
+    html += "<p>" + (m.kept.length ? esc(m.kept.map(regionName).join(" · ")) : esc(t("migration.keptNone"))) + "</p>";
+    html += '<h3 class="sub">' + esc(t("migration.dimsTitle")) + '</h3><div class="mig-dims">';
+    m.dims.forEach(function (x) {
+      var sign = x.delta > 0 ? "+" + x.delta : x.delta < 0 ? "−" + Math.abs(x.delta) : "±0";
+      html += '<div class="mig-row"><span>' + esc(t("dims." + x.dim)) + "</span><span class=\"mig-nums\">" + x.before + " → " + x.after +
+        '</span><span class="mig-delta' + (x.delta > 0 ? " up" : "") + '">' + sign + "</span></div>";
+    });
+    html += "</div>";
+    html += '<h3 class="sub">' + esc(t("migration.activityTitle")) + "</h3>";
+    var total = m.actions.length + m.expeditions.length;
+    html += "<p>" + esc(total ? fmt(t("migration.activity"), { a: m.actions.length, e: m.expeditions.length }) : t("migration.activityNone")) + "</p>";
+    if (total) {
+      html += '<ul class="mig-items">';
+      m.expeditions.concat(m.actions).forEach(function (id) {
+        var it = S.findItem(id);
+        if (!it) return;
+        var label = it.title ? it.title[state.locale] : it[state.locale];
+        html += "<li>" + esc(label) + (store.notes[id] ? '<span class="mig-note">“' + esc(store.notes[id]) + "”</span>" : "") + "</li>";
+      });
+      html += "</ul>";
+    }
+    return html + "</div>";
   }
 
   /* ---------- share card: 1080 x 1350 canvas PNG ---------- */
-  function firstSentence(text, loc) {
-    if (loc === "zh") {
-      var i = text.indexOf("。");
-      return i >= 0 ? text.slice(0, i + 1) : text;
-    }
-    var m = text.match(/^[^.]+\./);
-    return m ? m[0] : text;
-  }
+  var firstSentence = S.firstSentence;
+  function colon() { return state.locale === "zh" ? "：" : ": "; }
+  function lowOtter(r) { return r.animal === "otter" && S.isLowProfile(r.scores); }
   function wrapText(ctx, text, maxWidth, byChar) {
     var lines = [];
     if (byChar) {
       var cur = "";
+      /* closing punctuation never starts a line: it hangs at the end of the previous one */
+      var NO_START = "。，、；：！？）」』”’》…—";
       for (var i = 0; i < text.length; i++) {
-        if (ctx.measureText(cur + text[i]).width > maxWidth && cur) { lines.push(cur); cur = ""; }
+        if (ctx.measureText(cur + text[i]).width > maxWidth && cur && NO_START.indexOf(text[i]) < 0) { lines.push(cur); cur = ""; }
         cur += text[i];
       }
       if (cur) lines.push(cur);
@@ -361,6 +541,28 @@
     });
     if (line) lines.push(line);
     return lines;
+  }
+
+  /* Wrap to at most maxLines; if text is cut, the last line ends in an ellipsis. */
+  function fitLines(ctx, text, maxWidth, maxLines, byChar) {
+    var lines = wrapText(ctx, text, maxWidth, byChar);
+    if (lines.length <= maxLines) return lines;
+    lines = lines.slice(0, maxLines);
+    var last = lines[maxLines - 1].replace(/[\s,，、;；:：—-]+$/, "");
+    while (last && ctx.measureText(last + "…").width > maxWidth) last = last.slice(0, -1).replace(/\s+$/, "");
+    lines[maxLines - 1] = last + "…";
+    return lines;
+  }
+  /* Largest font (from sizes) at which the text fits in maxLines; else smallest size with ellipsis. */
+  function fitText(ctx, text, fontFor, sizes, maxWidth, maxLines, byChar) {
+    for (var i = 0; i < sizes.length; i++) {
+      ctx.font = fontFor(sizes[i]);
+      var lines = wrapText(ctx, text, maxWidth, byChar);
+      if (lines.length <= maxLines) return { size: sizes[i], lines: lines };
+    }
+    var size = sizes[sizes.length - 1];
+    ctx.font = fontFor(size);
+    return { size: size, lines: fitLines(ctx, text, maxWidth, maxLines, byChar) };
   }
 
   /* Art convention: MZ supplies one square WebP illustration per animal
@@ -418,44 +620,50 @@
     ctx.fillText(a.name[otherLocale()], 540, 288);
 
     loadArt(r.animal, function (img) {
-      /* illustration zone: square 620x620, x 230..850, y 330..950 */
+      /* illustration zone: square 580x580, x 250..830, y 320..900 */
+      var ART = { x: 250, y: 320, side: 580 };
       if (img) {
         var side = Math.min(img.width, img.height);
-        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 230, 330, 620, 620);
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, ART.x, ART.y, ART.side, ART.side);
       } else {
         ctx.save();
         ctx.strokeStyle = "#d8c9ae"; ctx.lineWidth = 2;
         ctx.setLineDash([10, 10]);
-        ctx.strokeRect(230, 330, 620, 620);
+        ctx.strokeRect(ART.x, ART.y, ART.side, ART.side);
         ctx.setLineDash([]);
         ctx.fillStyle = "#e9dcc3";
-        ctx.beginPath(); ctx.arc(540, 640, 150, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(540, 610, 140, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#b4551f";
-        ctx.font = "700 150px Georgia, serif";
-        ctx.fillText(a.name.en.charAt(0), 540, 695);
+        ctx.font = "700 140px Georgia, serif";
+        ctx.fillText(a.name.en.charAt(0), 540, 660);
         ctx.restore();
       }
 
+      var byChar = loc === "zh";
+      /* verdict: up to 3 lines, shrinking from 44px to 36px before ellipsizing */
+      var verdictText = firstSentence(a.verdict[loc], loc);
       ctx.fillStyle = "#2b2620";
-      ctx.font = "44px Georgia, 'Songti SC', serif";
-      var verdictLines = wrapText(ctx, firstSentence(a.verdict[loc], loc), 880, loc === "zh");
-      var y = 1032;
-      verdictLines.slice(0, 2).forEach(function (ln) { ctx.fillText(ln, 540, y); y += 58; });
+      var v = fitText(ctx, verdictText, function (px) { return px + "px Georgia, 'Songti SC', serif"; },
+        [42, 38, 35], 900, 3, byChar);
+      var lh = Math.round(v.size * 1.3);
+      var y = 970;
+      v.lines.forEach(function (ln) { ctx.fillText(ln, 540, y); y += lh; });
 
-      ctx.font = "600 36px -apple-system, 'PingFang SC', sans-serif";
+      ctx.font = "600 34px -apple-system, 'PingFang SC', sans-serif";
       ctx.fillStyle = "#b4551f";
-      ctx.fillText(fmt(t("share.rarityLabel"), { pct: a.rarity }), 540, y + 42);
+      y += 8;
+      ctx.fillText(fmt(t("share.rarityLabel"), { pct: a.rarity }), 540, y);
 
-      ctx.font = "33px Georgia, 'Songti SC', serif";
       ctx.fillStyle = "#2b2620";
-      var blind = t("share.blindspotLabel") + (loc === "zh" ? "：" : ": ") + firstSentence(a.blindspot[loc], loc);
-      var blindLines = wrapText(ctx, blind, 880, loc === "zh");
-      var by = y + 108;
-      blindLines.slice(0, 2).forEach(function (ln) { ctx.fillText(ln, 540, by); by += 46; });
+      var blind = t("share.blindspotLabel") + colon() + firstSentence(a.blindspot[loc], loc);
+      var bl = fitText(ctx, blind, function (px) { return px + "px Georgia, 'Songti SC', serif"; },
+        [32, 29, 27], 900, 2, byChar);
+      var by = y + 54;
+      bl.lines.forEach(function (ln) { ctx.fillText(ln, 540, by); by += Math.round(bl.size * 1.35); });
 
       ctx.font = "26px Georgia, serif";
       ctx.fillStyle = "#7a6f5f";
-      ctx.fillText(t("share.footer"), 540, 1288);
+      ctx.fillText(t("share.footer"), 540, 1290);
       cb(canvas);
     });
   }
@@ -489,6 +697,71 @@
     });
   }
 
+  /* ---------- migration card: 1080 x 1350, before → after ---------- */
+  function downloadMigrationCard(prev, cur, m) {
+    var loc = state.locale;
+    var canvas = document.createElement("canvas");
+    canvas.width = 1080; canvas.height = 1350;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#f7f1e5"; ctx.fillRect(0, 0, 1080, 1350);
+    ctx.strokeStyle = "#b4551f"; ctx.lineWidth = 3; ctx.strokeRect(30, 30, 1020, 1290);
+    ctx.textAlign = "center";
+    ctx.font = "600 32px Georgia, 'Songti SC', serif"; ctx.fillStyle = "#b4551f";
+    ctx.fillText("infovore", 540, 108);
+    ctx.font = "700 64px Georgia, 'Songti SC', serif"; ctx.fillStyle = "#2b2620";
+    ctx.fillText(t("migration.cardTitle"), 540, 196);
+    ctx.font = "30px Georgia, 'Songti SC', serif"; ctx.fillStyle = "#7a6f5f";
+    ctx.fillText(fmt(t("migration.cardDays"), { days: m.days }), 540, 246);
+
+    loadArt(m.from, function (imgA) {
+      loadArt(m.to, function (imgB) {
+        function art(img, key, x, y, side) {
+          if (img) {
+            var s0 = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - s0) / 2, (img.height - s0) / 2, s0, s0, x, y, side, side);
+          } else {
+            ctx.fillStyle = "#e9dcc3"; ctx.beginPath(); ctx.arc(x + side / 2, y + side / 2, side * 0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#b4551f"; ctx.font = "700 " + Math.round(side * 0.36) + "px Georgia, serif";
+            ctx.fillText(ANIMALS[key].name.en.charAt(0), x + side / 2, y + side * 0.62);
+          }
+          ctx.font = "700 46px Georgia, 'Songti SC', serif"; ctx.fillStyle = "#2b2620";
+          ctx.fillText(ANIMALS[key].name[loc], x + side / 2, y + side + 62);
+        }
+        if (m.changed) {
+          art(imgA, m.from, 110, 300, 360);
+          art(imgB, m.to, 610, 300, 360);
+          ctx.font = "700 80px Georgia, serif"; ctx.fillStyle = "#b4551f";
+          ctx.fillText("→", 540, 500);
+        } else {
+          art(imgB, m.to, 340, 300, 400);
+        }
+        /* five dimensions, before (faint) and after (solid) */
+        var y0 = 830;
+        ctx.textAlign = "left";
+        m.dims.forEach(function (x, i) {
+          var y = y0 + i * 72;
+          ctx.font = "32px -apple-system, 'PingFang SC', sans-serif"; ctx.fillStyle = "#2b2620";
+          ctx.fillText(t("dims." + x.dim), 110, y + 12);
+          ctx.fillStyle = "#e2d7c3"; ctx.fillRect(300, y - 10, 540, 26);
+          ctx.fillStyle = "#d9b89a"; ctx.fillRect(300, y - 10, 5.4 * x.before, 12);
+          ctx.fillStyle = "#b4551f"; ctx.fillRect(300, y + 4, 5.4 * x.after, 12);
+          ctx.font = "600 30px -apple-system, 'PingFang SC', sans-serif"; ctx.fillStyle = "#2b2620";
+          var sign = x.delta > 0 ? "+" + x.delta : x.delta < 0 ? "−" + Math.abs(x.delta) : "±0";
+          ctx.fillText(x.after + " (" + sign + ")", 860, y + 12);
+        });
+        ctx.textAlign = "center";
+        ctx.font = "28px -apple-system, 'PingFang SC', sans-serif"; ctx.fillStyle = "#7a6f5f";
+        ctx.fillText(t("migration.cardLegend"), 540, 1210);
+        ctx.font = "26px Georgia, serif";
+        ctx.fillText(t("share.footer"), 540, 1290);
+        var link = document.createElement("a");
+        link.download = "infovore-migration-" + m.from + "-" + m.to + ".png";
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+      });
+    });
+  }
+
   /* ---------- language toggle ---------- */
   function setLocale(loc) {
     state.locale = loc;
@@ -496,10 +769,28 @@
     if (state.view === "intro") renderIntro();
     else if (state.view === "quiz") renderQuestion();
     else if (state.view === "teaser") renderTeaser();
-    else if (state.view === "result") { renderResult(); show("result"); }
+    else if (state.view === "result" && syncLatestResult()) { renderResult(); show("result"); }
   }
   document.getElementById("lang-zh").addEventListener("click", function () { setLocale("zh"); });
   document.getElementById("lang-en").addEventListener("click", function () { setLocale("en"); });
 
+  window.addEventListener("storage", function (event) {
+    if (event.key === null) resetAfterClear();
+    else if (event.key === "infovore.generation") ensureGeneration();
+    else {
+      var prefix = generation ? "infovore.records." + generation + "." : "infovore.";
+      if (event.key === prefix + "result" || event.key === prefix + "history") {
+        if (syncLatestResult() && state.view === "result" && event.key === prefix + "history") rerenderKeepingScroll();
+      }
+    }
+  });
+  function refreshOnReturn() {
+    if (syncLatestResult() && state.view === "result" && lastWeek !== S.weeklyStart(state.result.ts, Date.now())) rerenderKeepingScroll();
+  }
+  window.addEventListener("focus", refreshOnReturn);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshOnReturn(); });
+
+  /* map art loads in the background; redraw the result once it's in */
+  window.INFOVORE_MAP.preload(function () { if (state.view === "result") rerenderKeepingScroll(); });
   renderIntro();
 })();

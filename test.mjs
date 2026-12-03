@@ -1,5 +1,5 @@
 /* infovore — test.mjs
- * Node checks for data.js + the scoring rules (replicated from app.js, SPEC §2–§3).
+ * Node checks for data.js + scoring.js (the scoring module app.js ships; SPEC §2–§3).
  * Run: node test.mjs
  */
 import { createRequire } from "node:module";
@@ -12,34 +12,9 @@ function assert(cond, msg) {
   else { failures++; console.log("FAIL  " + msg); }
 }
 
-/* ---------- scoring, replicated from app.js ---------- */
-const MAX = {};
-for (const d of DIMENSIONS) {
-  MAX[d] = QUESTIONS.reduce((sum, q) => sum + Math.max(...q.options.map(o => o.score[d] || 0)), 0);
-}
-function computeResult(answers) {
-  const raw = Object.fromEntries(DIMENSIONS.map(d => [d, 0]));
-  let near = 0;
-  answers.forEach((optId, i) => {
-    const opt = QUESTIONS[i].options.find(o => o.id === optId);
-    for (const d of DIMENSIONS) raw[d] += opt.score[d] || 0;
-    near += opt.score.near || 0;
-  });
-  const scores = {};
-  for (const d of DIMENSIONS) scores[d] = MAX[d] ? Math.round((raw[d] / MAX[d]) * 100) : 0;
-  if (near >= 4 && scores.reach > 35) scores.reach = 35;
-  return { raw, scores, near, animal: assignAnimal(scores) };
-}
-function assignAnimal(s) {
-  if (s.depth >= 75 && s.breadth <= 35 && s.novelty <= 45) return "frog_scholar";
-  if (s.reach >= 75 && s.breadth >= 60 && s.depth < 70) return "migrant";
-  if (s.breadth >= 70 && s.depth <= 40) return "hummingbird";
-  if (s.novelty >= 70 && s.dissent >= 65 && s.breadth >= 55) return "fox";
-  if (s.depth >= 70 && s.reach >= 60) return "whale";
-  if (s.depth >= 65 && s.novelty >= 60 && s.breadth < 60) return "owl";
-  if (s.reach <= 35 && s.dissent <= 50) return "ant";
-  return "otter";
-}
+/* ---------- scoring: the same module app.js ships (scoring.js) ---------- */
+const S = require("./scoring.js");
+const { computeResult } = S;
 
 /* ---------- structure checks ---------- */
 console.log("structure:");
@@ -136,22 +111,166 @@ for (const d of DIMENSIONS) {
   for (const band of ["high", "mid", "low"]) {
     assert(a[band] && a[band].zh && a[band].en, `analysis ${d}.${band} bilingual`);
   }
-  assert(Array.isArray(a.actions) && a.actions.length === 2 && a.actions.every(x => x.zh && x.en), `analysis ${d} has 2 bilingual actions`);
   assert(a.keep && a.keep.zh && a.keep.en, `analysis ${d}.keep bilingual`);
 }
 assert(ANALYSIS.templates.strongest.zh.includes("{dim}") && ANALYSIS.templates.strongest.en.includes("{score}"), "strongest template placeholders");
 assert(ANALYSIS.templates.weakest.zh.includes("{score}") && ANALYSIS.templates.weakest.en.includes("{dim}"), "weakest template placeholders");
-/* action-list assembly, replicated from app.js */
-function actionListFor(scores) {
-  const sorted = [...DIMENSIONS].sort((x, y) => scores[x] - scores[y] || DIMENSIONS.indexOf(x) - DIMENSIONS.indexOf(y));
-  const [lowest, second] = sorted;
-  if (scores[lowest] >= 65) return { keep: true, items: [lowest, second, [...DIMENSIONS].sort((x, y) => scores[y] - scores[x])[0]] };
-  return { keep: false, items: [lowest, lowest, second] };
+/* ---------- intervention library (METHODOLOGY §4 entry criteria) ---------- */
+console.log("library:");
+const LIB = require("./library.js");
+const allIds = [];
+for (const d of DIMENSIONS) {
+  const acts = LIB.ACTIONS[d], exps = LIB.EXPEDITIONS[d];
+  assert(acts.length === 6, `${d}: 6 actions`);
+  assert(exps.length === 3, `${d}: 3 expeditions`);
+  assert(acts.every(x => x.zh && x.en && x.done && x.done.zh && x.done.en), `${d}: actions bilingual with a completion standard`);
+  assert(acts.every(x => x.minutes > 0 && x.minutes <= 20), `${d}: actions take ≤ 20 minutes`);
+  assert([...acts, ...exps].every(x => x.step === 1 || x.step === 2), `${d}: every item is 1–2 steps away`);
+  assert([...acts, ...exps].every(x => x.step === 1 || (x.bridge && x.bridge.zh && x.bridge.en)), `${d}: every 2-step item names its bridge`);
+  assert([...acts, ...exps].every(x => LIB.FORMS.includes(x.form)), `${d}: every item has a known form`);
+  assert(exps.every(x => x.minutes <= 10 && (x.form === "read" || x.form === "watch")), `${d}: expeditions are read/watch, ≤ 10 minutes`);
+  assert(exps.every(x => ["title", "how", "why", "bridge", "done"].every(k => x[k] && x[k].zh && x[k].en)), `${d}: expeditions carry title/how/why/bridge/done in zh + en`);
+  assert(exps.every(x => !/https?:\/\//.test(JSON.stringify(x))), `${d}: expeditions hold no external links (search recipes only)`);
+  assert(acts.filter(x => x.legacy === 0).length === 1 && acts.filter(x => x.legacy === 1).length === 1, `${d}: v1 actions 0 and 1 mapped`);
+  for (const x of [...acts, ...exps]) allIds.push(x.id);
 }
-const lopsided = actionListFor({ breadth: 10, depth: 90, novelty: 50, dissent: 50, reach: 30 });
-assert(!lopsided.keep && lopsided.items.join() === "breadth,breadth,reach", "action list: lowest x2 + second-lowest x1");
-const allHigh = actionListFor({ breadth: 90, depth: 80, novelty: 70, dissent: 85, reach: 95 });
+assert(new Set(allIds).size === allIds.length && allIds.length === 45, "45 items, ids unique");
+assert(allIds.every(id => S.findItem(id) && S.findItem(id).id === id), "findItem resolves every id");
+
+/* ---------- action list & expedition picking (scoring.js) ---------- */
+console.log("picking:");
+const dimsOf = list => list.items.map(it => it.dim);
+const lop = { breadth: 10, depth: 90, novelty: 50, dissent: 50, reach: 30 };
+const lopsided = S.actionListFor(lop, {}, 1000);
+assert(!lopsided.keep && dimsOf(lopsided).join() === "breadth,breadth,reach", "action list: lowest x2 + second-lowest x1");
+assert(lopsided.items.every(it => it.text.zh && it.text.en && it.done && it.step), "action list items carry text, completion standard and distance");
+const before = { "a:breadth:1": 500, "a:breadth:2": 600 };
+const fresh = S.actionListFor(lop, before, 1000).items.map(i => i.id);
+assert(!fresh.includes("a:breadth:1") && !fresh.includes("a:breadth:2") && fresh.filter(id => id.startsWith("a:breadth")).length === 2,
+  "items finished before this result are not drawn again; weakest dimension still gets 2");
+const during = { "a:breadth:1": 1500 };
+assert(S.actionListFor(lop, during, 1000).items[0].id === "a:breadth:1", "items finished during this result stay in the list (ticked)");
+const usedUp = Object.fromEntries(LIB.ACTIONS.breadth.map(x => [x.id, 1]));
+const fall = S.actionListFor(lop, usedUp, 1000);
+assert(fall.items.length === 3 && dimsOf(fall).join() === "reach,reach,reach", "exhausted dimension passes its slots to the next-weakest");
+const allHigh = S.actionListFor({ breadth: 90, depth: 80, novelty: 70, dissent: 85, reach: 95 }, {}, 0);
 assert(allHigh.keep && allHigh.items.length === 3, "action list: all-high becomes keep list of 3");
+assert(S.expeditionFor(lop, {}, 1000).id === "x:breadth:1", "expedition: weakest dimension first");
+assert(S.expeditionFor(lop, { "x:breadth:1": 10 }, 1000).id === "x:breadth:2", "expedition: one done earlier is skipped");
+const expAll = Object.fromEntries(allIds.filter(id => id.startsWith("x:")).map(id => [id, 1]));
+assert(S.expeditionFor(lop, expAll, 1000) === null, "expedition: none left returns null");
+assert(S.actedDims(["a:breadth:1", "x:reach:2", "a:depth:1"], { "a:breadth:1": 1500, "x:reach:2": 2000, "a:depth:1": 10 }, 1000).join() === "breadth,reach",
+  "acted dimensions: only items finished since this result");
+const legacy = S.migrateLegacyActions({ "1000:breadth:act:0": 1, "1000:depth:act:1": 1, "1000:reach:keep:0": 1, "junk": 1 });
+assert(legacy["a:breadth:1"] === 1001 && legacy["a:depth:2"] === 1001 && legacy["keep:reach:1000:1000"] === 1001 && Object.keys(legacy).length === 3,
+  "v1 check-offs migrate to stable ids and still count for that result");
+
+/* ---------- re-assessment & migration report ---------- */
+console.log("re-assessment:");
+const D = S.DAY;
+assert(!S.retestStatus(0, 30, 29 * D).due && S.retestStatus(0, 30, 30 * D).due, "retest due at the 30-day mark");
+assert(!S.retestStatus(0, 60, 45 * D).due && S.retestStatus(0, 90, 91 * D).due, "retest honours 60/90-day periods");
+assert(S.retestStatus(0, 7, 31 * D).period === 30, "unknown period falls back to 30");
+let hist = S.historyWith([], { animal: "ant", scores: lop, ts: 100 });
+hist = S.historyWith(hist, { animal: "ant", scores: lop, ts: 100 });
+hist = S.historyWith(hist, { animal: "otter", scores: lop, ts: 50 });
+assert(hist.length === 2 && hist[0].ts === 50, "history: deduplicated by ts, sorted oldest first");
+/* simulated history 1: the animal changed */
+const t0 = Date.UTC(2026, 0, 1), t1 = t0 + 35 * D;
+const changedPrev = { animal: "ant", ts: t0, scores: { breadth: 30, depth: 50, novelty: 40, dissent: 45, reach: 20 } };
+const changedCur = { animal: "otter", ts: t1, scores: { breadth: 48, depth: 52, novelty: 47, dissent: 50, reach: 46 } };
+const changedDone = { "a:reach:2": t0 + D, "x:reach:1": t0 + 2 * D, "a:breadth:1": t0 - D, "a:depth:1": t1 + D };
+const m1 = S.migrationReport(changedPrev, changedCur, changedDone, 30);
+assert(m1.changed && m1.from === "ant" && m1.to === "otter", "changed history: from ant to otter");
+assert(m1.days === 35 && !m1.short, "changed history: 35-day interval, not short");
+assert(m1.lit.join() === "breadth,novelty,reach" && m1.dims.find(x => x.dim === "reach").delta === 26, "changed history: newly lit regions and deltas");
+assert(m1.kept.join() === "depth,dissent", "changed history: held = regions that were already half-lit, not the newly lit ones");
+assert(m1.actions.join() === "a:reach:2" && m1.expeditions.join() === "x:reach:1", "changed history: only activity inside the interval counts");
+/* simulated history 2: same animal, nothing changed */
+const sameCur = { animal: "ant", ts: t0 + 12 * D, scores: changedPrev.scores };
+const m2 = S.migrationReport(changedPrev, sameCur, {}, 30);
+assert(!m2.changed && m2.lit.length === 0 && m2.actions.length === 0, "unchanged history: no change, no activity");
+assert(m2.days === 12 && m2.short, "unchanged history: 12-day interval flagged as shorter than the period");
+assert(m2.kept.join() === "depth,dissent", "unchanged history: kept = regions that held half-lit or better");
+
+const { report } = await import("./tools/library-report.mjs");
+const fs = require("node:fs");
+assert(fs.readFileSync(new URL("./INTERVENTIONS.md", import.meta.url), "utf8") === report(), "INTERVENTIONS.md is current (node tools/library-report.mjs > INTERVENTIONS.md)");
+assert(/机检通过 \/ mechanical pass: \*\*45 \/ 45\*\*/.test(report()), "all 45 items pass the mechanical entry criteria");
+
+console.log("map & profile:");
+assert(S.mapState(S.mapLevel(60, false)) === "half" && S.mapState(S.mapLevel(60, true)) === "lit",
+  "acting on a region raises its map state (60 half -> 70 lit)");
+assert(S.mapState(S.mapLevel(40, true)) === "half", "acted fog region at 40 becomes half-lit");
+assert(S.mapLevel(95, true) === 100, "map level capped at 100");
+const lowProfile = { breadth: 30, depth: 22, novelty: 38, dissent: 47, reach: 55 };
+assert(S.assignAnimal(lowProfile) === "otter" && S.isLowProfile(lowProfile), "all-low profile: otter, flagged low-profile");
+assert(!S.isLowProfile({ breadth: 55, depth: 55, novelty: 55, dissent: 55, reach: 55 }), "balanced mid profile is not low-profile");
+assert(!S.isLowProfile({ breadth: 20, depth: 20, novelty: 20, dissent: 20, reach: 70 }), "a lit region is never low-profile");
+
+console.log("sentences:");
+assert(S.firstSentence("Read e.g. one paper. Then stop.", "en") === "Read e.g. one paper.", "en: abbreviation e.g. does not end a sentence");
+assert(S.firstSentence("Mr. Smith reads widely. He is curious.", "en") === "Mr. Smith reads widely.", "en: Mr. does not end a sentence");
+assert(S.firstSentence("A main axis. People who like everything struggle.", "en") === "A main axis. People who like everything struggle.",
+  "en: very short lead sentence is joined with the next");
+assert(S.firstSentence("主轴。什么都喜欢的人，最难回答「你最在乎什么」。后面。", "zh") === "主轴。什么都喜欢的人，最难回答「你最在乎什么」。",
+  "zh: very short lead sentence is joined with the next");
+assert(S.firstSentence("没有句号的一句", "zh") === "没有句号的一句", "no terminator: whole text");
+let sentOk = true;
+for (const a of Object.values(ANIMALS)) for (const f of ["verdict", "blindspot"]) for (const loc of ["zh", "en"]) {
+  const fs = S.firstSentence(a[f][loc], loc);
+  if (!fs || !a[f][loc].startsWith(fs) && !a[f][loc].replace(/\s+/g, " ").startsWith(fs)) sentOk = false;
+}
+assert(sentOk, "firstSentence of every verdict/blindspot is a prefix of the source text");
+
+console.log("copy:");
+assert(/示意|占位/.test(UI.zh.result.rarity) && /illustrative|placeholder/i.test(UI.en.result.rarity),
+  "rarity copy is marked illustrative until calibration (zh + en)");
+assert(!/只占/.test(UI.zh.share.caption) && !/only \{pct\}/i.test(UI.en.share.caption), "share caption no longer states rarity as fact");
+
+console.log("weekly / keep / privacy regressions:");
+const w0 = t0, w1 = w0 + 7 * D;
+const weekDone = { "a:breadth:1": w0 + D, "x:breadth:1": w0 + D };
+assert(S.weeklyStart(w0, w1 - 1) === w0 && S.weeklyStart(w0, w1) === w1 && S.weeklyStart(w0, w0 + 21 * D) === w0 + 21 * D, "weekly boundaries anchored to assessment");
+assert(S.actionListFor(lop, weekDone, w0).items[0].id === "a:breadth:1" && S.expeditionFor(lop, weekDone, w0).id === "x:breadth:1", "completed assignments stay visible within the week");
+assert(!S.actionListFor(lop, weekDone, w1).items.some(it => it.id === "a:breadth:1") && S.expeditionFor(lop, weekDone, w1).id === "x:breadth:2", "completed assignments retire in the next week without retest");
+const high = computeResult("aaaaacaaaacbbadbaaaaacaaaaacaaab".split("")).scores;
+assert(DIMENSIONS.every(d => high[d] >= 65), "reachable all-high assessment fixture");
+const keep0 = S.actionListFor(high, {}, w0).items[0].id;
+const keep1 = S.actionListFor(high, {}, w1).items[0].id;
+const keepNextWeek = S.actionListFor(high, {}, w1, w0).items[0].id;
+assert(keepNextWeek !== keep1 && keepNextWeek !== keep0, "keep IDs distinguish both assessment and week, including a retest at a week boundary");
+const keeps = { [keep0]: w0 + D };
+assert(keep0 !== keep1 && !keeps[keep1] && S.actedDims(Object.keys(keeps), keeps, w1).length === 0, "new keep assignment starts unchecked");
+keeps[keep1] = w1 + D; delete keeps[keep1];
+assert(keeps[keep0] === w0 + D && S.migrationReport({ animal: "otter", scores: high, ts: w0 }, { animal: "otter", scores: high, ts: w1 }, keeps, 30).actions.includes(keep0), "second-round toggle preserves earlier activity");
+assert(S.findItem(keep0).zh && S.findItem(keep0).en, "keep history resolves bilingual label");
+const misdatedKeep = { [keep0]: w1 + D };
+assert(S.actedDims([keep0], misdatedKeep, w1).length === 0 &&
+  !S.migrationReport({ animal: "otter", scores: high, ts: w1 }, { animal: "otter", scores: high, ts: w1 + 2 * D }, misdatedKeep, 30).actions.includes(keep0),
+  "scoped keep from an earlier round cannot count in a later round even with a later timestamp");
+assert(S.normalizeKeepCompletions({ "keep:breadth": w0 + D }, [{ts: w0}])[keep0] === w0 + D, "old keep record migrates to its assignment");
+const memory = new Map();
+const storage = { getItem: k => memory.get(k) ?? null, setItem: (k,v) => memory.set(k,v), removeItem: k => memory.delete(k) };
+const tabA = S.localRecords(storage), tabB = S.localRecords(storage);
+const genA = tabA.generation();
+tabA.write(genA, "done", weekDone); tabA.write(genA, "history", [changedPrev]); tabA.write(genA, "result", changedPrev);
+const genB = tabB.clear();
+assert(genB !== genA && !tabA.write(genA, "done", weekDone) && !tabA.write(genA, "history", [changedPrev]) && !tabA.write(genA, "result", changedPrev), "stale tab cannot restore deletion via action or retest");
+assert(tabB.read(genB, "done", null) === null && tabB.read(genB, "history", null) === null && tabB.read(genB, "result", null) === null && !memory.has("infovore.history"), "deleted generation stays empty");
+assert(tabA.write(genB, "history", [changedCur]) && tabB.read(genB, "history", []).length === 1, "fresh generation accepts new assessments");
+const interleaved = { ...storage, setItem(k,v) { if (k.endsWith(".done")) tabB.clear(); storage.setItem(k,v); } };
+const racing = S.localRecords(interleaved), oldGen = racing.generation();
+assert(!racing.write(oldGen, "done", weekDone) && !memory.has("infovore.records." + oldGen + ".done"), "clear during write removes the stale generation write");
+const fallbackAnswers = Array(32).fill("c"); [3,9,12].forEach(i => fallbackAnswers[i] = "a"); fallbackAnswers[15] = "b";
+const fallback = computeResult(fallbackAnswers), fallbackCopy = S.resultCopy(fallback);
+assert(fallback.animal === "otter" && S.isLowProfile(fallback.scores), "reachable low Otter fixture");
+for (const loc of ["zh", "en"]) {
+  assert(["map_shape","verdict","strengths","blindspot","first_step"].every(f => fallbackCopy[f][loc] && fallbackCopy[f][loc] !== ANIMALS.otter[f][loc]), "low Otter uses coherent distinct copy in " + loc);
+}
+assert(S.resultCopy({ animal: "otter", scores: {breadth:55,depth:55,novelty:55,dissent:55,reach:55} }) === ANIMALS.otter, "ordinary Otter copy unchanged");
+const { runAppRegressions } = await import("./test-app.mjs");
+runAppRegressions({ S, data: require("./data.js"), assert, fallback, fallbackAnswers, t0 });
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
