@@ -221,8 +221,9 @@
     var acted = S.actedDims(Object.keys(store.done), store.done, r.ts);
     var levels = {};
     DIMS.forEach(function (d) { levels[d] = S.mapLevel(r.scores[d], acted.indexOf(d) >= 0); });
-    var prevLevels = lastMap && lastMap.ts === r.ts ? lastMap.levels : null;
-    lastMap = { ts: r.ts, levels: levels };
+    var same = lastMap && lastMap.ts === r.ts;
+    var prevLevels = same ? lastMap.levels : null, prevActed = same ? lastMap.acted : null;
+    lastMap = { ts: r.ts, levels: levels, acted: acted };
 
     var html = "";
     html += '<div class="result-head"><div class="you-are">' + esc(t("result.youAre")) + "</div>";
@@ -241,7 +242,7 @@
     var labels = {}, values = {};
     DIMS.forEach(function (d) { labels[d] = regionName(d); values[d] = r.scores[d] + " · " + stateLabel(S.mapState(levels[d])); });
     html += '<div class="map-frame" id="map-frame">' + window.INFOVORE_MAP.render({
-      levels: levels, prev: prevLevels, acted: acted, labels: labels, values: values, aria: t("map.aria"), uid: "m" + r.ts
+      levels: levels, prev: prevLevels, acted: acted, prevActed: prevActed, labels: labels, values: values, aria: t("map.aria"), uid: "m" + r.ts
     }) + "</div>";
     html += '<p class="map-shape"><strong>' + esc(t("map.shapeTitle")) + colon() + "</strong>" + esc(a.map_shape[loc]) + "</p>";
     html += '<div class="mapfoot"><div class="mapfoot-title">' + esc(t("map.footTitle")) + "</div>";
@@ -686,5 +687,7 @@
   document.getElementById("lang-zh").addEventListener("click", function () { setLocale("zh"); });
   document.getElementById("lang-en").addEventListener("click", function () { setLocale("en"); });
 
+  /* map art loads in the background; redraw the result once it's in */
+  window.INFOVORE_MAP.preload(function () { if (state.view === "result") rerenderKeepingScroll(); });
   renderIntro();
 })();
