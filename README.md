@@ -20,6 +20,14 @@ infovore（info + -vore，如 carnivore 食肉 / herbivore 食草——专门吃
 1. 把本目录推入 GitHub 仓库，在 Cloudflare Pages 里连接该仓库。
 2. 构建命令：**无**（留空）。构建输出目录：**根目录**（`.`）。
 3. 推送即自动部署。`wrangler.toml` 已备好（`name = "infovore"`，`pages_build_output_dir = "."`），用 Wrangler 部署也可以：`npx wrangler pages deploy .`。
+4. 正式域名 **infovore.orangely.xyz**：在 Pages 项目的 Custom domains 里添加；orangely.xyz 若在同一 Cloudflare 账号下，CNAME 会自动建好。分享链接、分享卡二维码、`og:url` / `og:image` / canonical 都写死这个域名（预览部署也指向正式站）。
+
+**分享**
+
+- 结果页首屏和页底各有「分享我的结果」：弹出分享卡大图（微信、小红书里长按即可保存），按环境给出「分享到…」「保存图片」「复制配文」；内置浏览器里只留长按保存与复制配文。
+- 分享卡与迁徙卡底部印有「扫码测测」+ 域名 + 二维码。二维码指向 `?from=<动物>`：朋友打开后首页显示「你的朋友测出来是 X」，测完后结果页也会对照一句。
+- 二维码矩阵预先生成在 `qr.js`，站点运行时零依赖；改域名后重跑 `npm i --no-save qrcode && node tools/make-qr.mjs > qr.js`。
+- 链接预览图 `og.jpg`（1200×630）由 `tools/og.html` 渲染：`node tools/make-og.cjs`。
 
 **预留的后端触发点（v1 不建，先写明）**
 
@@ -41,6 +49,8 @@ infovore（info + -vore，如 carnivore 食肉 / herbivore 食草——专门吃
 | `art/map/` | 地图插画：海图底、五座岛、雾纹理、小旗（WebP；出图提示词见 `art/map/PROMPTS.md`） |
 | `app.js` | 答题流程、结果页、探险与行动单、复测与迁徙报告、分享卡与迁徙卡、双语切换、localStorage |
 | `INTERVENTIONS.md` | 干预库入库核对表（`node tools/library-report.mjs > INTERVENTIONS.md` 生成） |
+| `qr.js` | 分享卡二维码矩阵（`tools/make-qr.mjs` 生成，勿手改） |
+| `og.jpg` | 链接预览图（`tools/og.html` + `tools/make-og.cjs` 生成） |
 | `favicon.svg` | 站点图标 |
 | `test.mjs` | `node test.mjs`：直接测 `scoring.js`——题量/双语完整性、2000 组 Monte Carlo、井蛙学者定向答案组、行动单、地图点亮、断句、稀有度占位标注 |
 | `SPEC.md` | 设计方案原文（内容与计分的唯一事实来源） |

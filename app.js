@@ -11,6 +11,13 @@
   var DIMS = window.INFOVORE.DIMENSIONS; // breadth, depth, novelty, dissent, reach
 
   var S = window.INFOVORE_SCORING; // scoring.js — the one shared implementation
+  /* ?from=<animal>: the visitor came through a friend's share link */
+  var friend = (function () {
+    try {
+      var m = /[?&]from=([a-z_]+)/.exec(location.search || "");
+      return m && ANIMALS[m[1]] ? m[1] : null;
+    } catch (e) { return null; }
+  })();
   var computeResult = S.computeResult;
 
   /* ---------- state ---------- */
@@ -152,6 +159,11 @@
     html += '<div class="hero"><div class="kicker">infovore</div>';
     html += "<h1>" + esc(t("intro.title")) + "</h1>";
     html += '<p class="tagline">' + esc(t("app.tagline")) + "</p></div>";
+    if (friend) {
+      html += '<div class="card friend-card"><div class="friend-art" id="friend-art"></div><div>' +
+        '<p class="friend-line">' + esc(fmt(t("friend.intro"), { animal: animalName(friend) })) + "</p>" +
+        '<p class="friend-ask">' + esc(t("friend.ask")) + "</p></div></div>";
+    }
     html += '<div class="card"><p>' + esc(t("intro.body")) + "</p>";
     html += '<p class="note">' + esc(t("intro.note")) + "</p></div>";
     html += '<div class="center"><button class="btn" id="btn-start">' + esc(t("intro.start")) + "</button></div>";
@@ -162,6 +174,10 @@
     }
     html += '<p class="meta" style="margin-top:18px">' + esc(t("intro.meta")) + "</p>";
     views.intro.innerHTML = html;
+    if (friend) {
+      var fBox = document.getElementById("friend-art");
+      loadArt(friend, function (img) { if (img && fBox && fBox === document.getElementById("friend-art")) fBox.appendChild(img); });
+    }
     document.getElementById("btn-start").addEventListener("click", startQuiz);
     var resume = document.getElementById("btn-resume");
     if (resume) resume.addEventListener("click", function () {
@@ -303,7 +319,9 @@
     html += '<div class="result-head"><div class="you-are">' + esc(t("result.youAre")) + "</div>";
     html += "<h1>" + esc(a.name[loc]) + "</h1>";
     html += '<p class="animal-en">' + esc(a.name[otherLocale()]) + "</p>";
-    html += '<span class="rarity">' + esc(fmt(t("result.rarity"), { pct: a.rarity })) + "</span></div>";
+    html += '<span class="rarity">' + esc(fmt(t("result.rarity"), { pct: a.rarity })) + "</span>";
+    if (friend) html += '<p class="friend-compare">' + esc(fmt(t(friend === r.animal ? "friend.same" : "friend.compare"), { animal: animalName(friend) })) + "</p>";
+    html += '<div class="head-share"><button class="btn" id="btn-share-top">' + esc(t("share.cta")) + "</button></div></div>";
     if (lowOtter(r)) html += '<div class="card low-note"><p>' + esc(t("result.lowProfileNote")) + "</p></div>";
 
     var prev = previousEntry(r);
@@ -370,8 +388,7 @@
 
     html += retestHtml(r);
 
-    html += '<div class="actions"><button class="btn" id="btn-share-system">' + esc(t("share.system")) + "</button>" +
-      '<button class="btn secondary" id="btn-share">' + esc(t("result.share")) + "</button>" +
+    html += '<div class="actions"><button class="btn" id="btn-share">' + esc(t("share.cta")) + "</button>" +
       '<button class="btn secondary" id="btn-copy">' + esc(t("share.copyCaption")) + "</button>" +
       (report ? '<button class="btn secondary" id="btn-mig-card">' + esc(t("migration.share")) + "</button>" : "") +
       "</div>";
@@ -384,10 +401,10 @@
         artBox.appendChild(img); artBox.classList.add("has-art");
       }
     });
-    document.getElementById("btn-share").addEventListener("click", function () { downloadCard(a, r); });
-    document.getElementById("btn-share-system").addEventListener("click", function () { systemShare(a, r); });
+    document.getElementById("btn-share").addEventListener("click", function () { shareResult(a, r); });
+    document.getElementById("btn-share-top").addEventListener("click", function () { shareResult(a, r); });
     document.getElementById("btn-copy").addEventListener("click", function (ev) { copyCaption(a, r, ev.target); });
-    if (report) document.getElementById("btn-mig-card").addEventListener("click", function () { downloadMigrationCard(prev, r, report); });
+    if (report) document.getElementById("btn-mig-card").addEventListener("click", function () { shareMigration(r, report); });
     views.result.querySelectorAll("input[data-item]").forEach(function (cb) {
       cb.addEventListener("change", function () {
         setDone(renderedGeneration, r.ts, cycle, cb.getAttribute("data-item"), cb.checked, false);
@@ -488,20 +505,10 @@
       : fmt(t("migration.same"), { animal: animalName(m.to) })) + "</p>";
     html += '<p class="note">' + esc(fmt(t("migration.interval"), { days: m.days })) +
       (m.short ? " " + esc(fmt(t("migration.intervalShort"), { period: m.period })) : "") + "</p>";
-    if (!m.changed) html += "<p>" + esc(t("migration.sameBody")) + "</p>";
-    html += '<h3 class="sub">' + esc(t("migration.litTitle")) + "</h3>";
-    html += "<p>" + (m.lit.length ? esc(m.lit.map(regionName).join(" · ")) : esc(t("migration.litNone"))) + "</p>";
-    html += '<h3 class="sub">' + esc(t("migration.keptTitle")) + "</h3>";
-    html += "<p>" + (m.kept.length ? esc(m.kept.map(regionName).join(" · ")) : esc(t("migration.keptNone"))) + "</p>";
-    html += '<h3 class="sub">' + esc(t("migration.dimsTitle")) + '</h3><div class="mig-dims">';
-    m.dims.forEach(function (x) {
-      var sign = x.delta > 0 ? "+" + x.delta : x.delta < 0 ? "−" + Math.abs(x.delta) : "±0";
-      html += '<div class="mig-row"><span>' + esc(t("dims." + x.dim)) + "</span><span class=\"mig-nums\">" + x.before + " → " + x.after +
-        '</span><span class="mig-delta' + (x.delta > 0 ? " up" : "") + '">' + sign + "</span></div>";
-    });
-    html += "</div>";
-    html += '<h3 class="sub">' + esc(t("migration.activityTitle")) + "</h3>";
     var total = m.actions.length + m.expeditions.length;
+    /* what you did comes first, so an unchanged type reads as "here is the ground you covered", not "nothing lit" */
+    if (!m.changed) html += "<p>" + esc(t(total ? "migration.sameBodyActive" : "migration.sameBody")) + "</p>";
+    html += '<h3 class="sub">' + esc(t("migration.activityTitle")) + "</h3>";
     html += "<p>" + esc(total ? fmt(t("migration.activity"), { a: m.actions.length, e: m.expeditions.length }) : t("migration.activityNone")) + "</p>";
     if (total) {
       html += '<ul class="mig-items">';
@@ -513,6 +520,17 @@
       });
       html += "</ul>";
     }
+    html += '<h3 class="sub">' + esc(t("migration.litTitle")) + "</h3>";
+    html += "<p>" + (m.lit.length ? esc(m.lit.map(regionName).join(" · ")) : esc(t(total ? "migration.litNoneActive" : "migration.litNone"))) + "</p>";
+    html += '<h3 class="sub">' + esc(t("migration.keptTitle")) + "</h3>";
+    html += "<p>" + (m.kept.length ? esc(m.kept.map(regionName).join(" · ")) : esc(t("migration.keptNone"))) + "</p>";
+    html += '<h3 class="sub">' + esc(t("migration.dimsTitle")) + '</h3><div class="mig-dims">';
+    m.dims.forEach(function (x) {
+      var sign = x.delta > 0 ? "+" + x.delta : x.delta < 0 ? "−" + Math.abs(x.delta) : "±0";
+      html += '<div class="mig-row"><span>' + esc(t("dims." + x.dim)) + "</span><span class=\"mig-nums\">" + x.before + " → " + x.after +
+        '</span><span class="mig-delta' + (x.delta > 0 ? " up" : "") + '">' + sign + "</span></div>";
+    });
+    html += "</div>";
     return html + "</div>";
   }
 
@@ -575,19 +593,19 @@
     img.src = "art/" + key + ".webp";
   }
 
-  function siteUrl() {
-    if (location.protocol === "http:" || location.protocol === "https:") return location.origin + location.pathname;
-    return "infovore";
-  }
+  /* Shared links always point at the public site (never localhost or a preview
+   * deployment), and carry the sharer's animal so the landing page can greet. */
+  var SITE = (window.INFOVORE_QR && window.INFOVORE_QR.site) || "https://infovore.orangely.xyz/";
+  function siteUrl(animal) { return SITE + (animal && ANIMALS[animal] ? "?from=" + animal : ""); }
   function captionText(a, r) {
     var loc = state.locale;
     return fmt(t("share.caption"), {
       animal: a.name[loc], pct: a.rarity,
-      blind: firstSentence(a.blindspot[loc], loc), url: siteUrl()
+      blind: firstSentence(a.blindspot[loc], loc), url: siteUrl(r.animal)
     });
   }
-  function copyCaption(a, r, btn) {
-    var text = captionText(a, r);
+  function copyCaption(a, r, btn) { copyText(captionText(a, r), btn); }
+  function copyText(text, btn) {
     function done() { if (btn) { var old = btn.textContent; btn.textContent = t("share.copied"); setTimeout(function () { btn.textContent = old; }, 1600); } }
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, done); }
     else {
@@ -620,8 +638,8 @@
     ctx.fillText(a.name[otherLocale()], 540, 288);
 
     loadArt(r.animal, function (img) {
-      /* illustration zone: square 580x580, x 250..830, y 320..900 */
-      var ART = { x: 250, y: 320, side: 580 };
+      /* illustration zone: square 500x500, x 290..790, y 310..810 */
+      var ART = { x: 290, y: 310, side: 500 };
       if (img) {
         var side = Math.min(img.width, img.height);
         ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, ART.x, ART.y, ART.side, ART.side);
@@ -632,10 +650,10 @@
         ctx.strokeRect(ART.x, ART.y, ART.side, ART.side);
         ctx.setLineDash([]);
         ctx.fillStyle = "#e9dcc3";
-        ctx.beginPath(); ctx.arc(540, 610, 140, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(540, 560, 140, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#b4551f";
         ctx.font = "700 140px Georgia, serif";
-        ctx.fillText(a.name.en.charAt(0), 540, 660);
+        ctx.fillText(a.name.en.charAt(0), 540, 610);
         ctx.restore();
       }
 
@@ -646,7 +664,7 @@
       var v = fitText(ctx, verdictText, function (px) { return px + "px Georgia, 'Songti SC', serif"; },
         [42, 38, 35], 900, 3, byChar);
       var lh = Math.round(v.size * 1.3);
-      var y = 970;
+      var y = 884;
       v.lines.forEach(function (ln) { ctx.fillText(ln, 540, y); y += lh; });
 
       ctx.font = "600 34px -apple-system, 'PingFang SC', sans-serif";
@@ -661,44 +679,82 @@
       var by = y + 54;
       bl.lines.forEach(function (ln) { ctx.fillText(ln, 540, by); by += Math.round(bl.size * 1.35); });
 
-      ctx.font = "26px Georgia, serif";
-      ctx.fillStyle = "#7a6f5f";
-      ctx.fillText(t("share.footer"), 540, 1290);
+      drawInvite(ctx, r.animal);
       cb(canvas);
     });
   }
 
-  function downloadCard(a, r) {
-    buildCard(a, r, function (canvas) {
+  /* ---------- share sheet ----------
+   * One flow everywhere: show the card as a real <img> (long-press saves it in
+   * WeChat / Xiaohongshu, which block downloads and the Web Share API), then
+   * offer whatever this browser can do: system share, save, copy caption. */
+  var IN_APP = /MicroMessenger|xhsdiscover|Weibo|DingTalk|QQ\//i.test((typeof navigator !== "undefined" && navigator.userAgent) || "");
+  function openSheet(canvas, filename, caption, url) {
+    var sheet = document.getElementById("share-sheet");
+    var dataUrl = canvas.toDataURL("image/png");
+    var canShare = !IN_APP && typeof navigator.share === "function";
+    var html = '<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="' + esc(t("share.sheetTitle")) + '">' +
+      '<img class="sheet-card" src="' + dataUrl + '" alt="' + esc(t("share.sheetTitle")) + '">' +
+      '<p class="sheet-hint">' + esc(t(IN_APP ? "share.hintInApp" : "share.hint")) + "</p>" +
+      '<div class="sheet-actions">' +
+      (canShare ? '<button class="btn" id="sheet-system">' + esc(t("share.system")) + "</button>" : "") +
+      (IN_APP ? "" : '<button class="btn' + (canShare ? " secondary" : "") + '" id="sheet-save">' + esc(t("share.save")) + "</button>") +
+      '<button class="btn secondary" id="sheet-copy">' + esc(t("share.copyCaption")) + "</button>" +
+      '<button class="link-btn" id="sheet-close">' + esc(t("share.close")) + "</button></div></div>";
+    sheet.innerHTML = html;
+    sheet.hidden = false;
+    document.body.classList.add("sheet-open");
+    function close() { sheet.hidden = true; sheet.innerHTML = ""; document.body.classList.remove("sheet-open"); document.removeEventListener("keydown", onKey); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    sheet.onclick = function (e) { if (e.target === sheet) close(); };
+    document.getElementById("sheet-close").addEventListener("click", close);
+    document.getElementById("sheet-copy").addEventListener("click", function (ev) { copyText(caption, ev.target); });
+    var save = document.getElementById("sheet-save");
+    if (save) save.addEventListener("click", function () {
       var link = document.createElement("a");
-      link.download = "infovore-" + r.animal + ".png";
-      link.href = canvas.toDataURL("image/png");
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      link.download = filename; link.href = dataUrl;
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    });
+    var sys = document.getElementById("sheet-system");
+    if (sys) sys.addEventListener("click", function () {
+      canvas.toBlob(function (blob) {
+        var payload = blob ? { files: [new File([blob], filename, { type: "image/png" })], text: caption } : null;
+        if (payload && navigator.canShare && navigator.canShare(payload)) navigator.share(payload).catch(function () {});
+        else navigator.share({ text: caption, url: url }).catch(function () {});
+      }, "image/png");
+    });
+    document.getElementById("sheet-close").focus();
+  }
+  function shareResult(a, r) {
+    buildCard(a, r, function (canvas) {
+      openSheet(canvas, "infovore-" + r.animal + ".png", captionText(a, r), siteUrl(r.animal));
     });
   }
 
-  function systemShare(a, r) {
-    buildCard(a, r, function (canvas) {
-      var text = captionText(a, r);
-      if (navigator.canShare && canvas.toBlob) {
-        canvas.toBlob(function (blob) {
-          if (!blob) { downloadCard(a, r); return; }
-          var file = new File([blob], "infovore-" + r.animal + ".png", { type: "image/png" });
-          var payload = { files: [file], text: text };
-          if (navigator.canShare(payload)) { navigator.share(payload).catch(function () {}); return; }
-          if (navigator.share) { navigator.share({ text: text, url: siteUrl() }).catch(function () {}); return; }
-          downloadCard(a, r);
-        }, "image/png");
-      } else if (navigator.share) {
-        navigator.share({ text: text, url: siteUrl() }).catch(function () {});
-      } else { downloadCard(a, r); }
-    });
+  /* bottom band shared by both cards: invitation + domain on the left, QR on the right */
+  function drawInvite(ctx, animal) {
+    var codes = (window.INFOVORE_QR && window.INFOVORE_QR.codes) || {};
+    var rows = codes[animal] || codes[""];
+    ctx.strokeStyle = "#e2d7c3"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(80, 1180); ctx.lineTo(1000, 1180); ctx.stroke();
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.font = "600 32px -apple-system, 'PingFang SC', sans-serif"; ctx.fillStyle = "#2b2620";
+    ctx.fillText(t("share.cardInvite"), 80, 1238);
+    ctx.font = "28px -apple-system, 'PingFang SC', sans-serif"; ctx.fillStyle = "#b4551f";
+    ctx.fillText(SITE.replace(/^https?:\/\//, "").replace(/\/$/, ""), 80, 1284);
+    ctx.restore();
+    if (!rows) return;
+    var n = rows.length, box = 124, quiet = 6, cell = (box - 2 * quiet) / n, x0 = 1000 - box, y0 = 1188;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(x0, y0, box, box);
+    ctx.fillStyle = "#2b2620";
+    for (var yy = 0; yy < n; yy++) for (var xx = 0; xx < n; xx++)
+      if (rows[yy].charAt(xx) === "1") ctx.fillRect(x0 + quiet + xx * cell, y0 + quiet + yy * cell, cell + 0.4, cell + 0.4);
   }
 
   /* ---------- migration card: 1080 x 1350, before → after ---------- */
-  function downloadMigrationCard(prev, cur, m) {
+  function shareMigration(cur, m) {
     var loc = state.locale;
     var canvas = document.createElement("canvas");
     canvas.width = 1080; canvas.height = 1350;
@@ -736,7 +792,7 @@
           art(imgB, m.to, 340, 300, 400);
         }
         /* five dimensions, before (faint) and after (solid) */
-        var y0 = 830;
+        var y0 = 806;
         ctx.textAlign = "left";
         m.dims.forEach(function (x, i) {
           var y = y0 + i * 72;
@@ -751,13 +807,11 @@
         });
         ctx.textAlign = "center";
         ctx.font = "28px -apple-system, 'PingFang SC', sans-serif"; ctx.fillStyle = "#7a6f5f";
-        ctx.fillText(t("migration.cardLegend"), 540, 1210);
-        ctx.font = "26px Georgia, serif";
-        ctx.fillText(t("share.footer"), 540, 1290);
-        var link = document.createElement("a");
-        link.download = "infovore-migration-" + m.from + "-" + m.to + ".png";
-        link.href = canvas.toDataURL("image/png");
-        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        ctx.fillText(t("migration.cardLegend"), 540, 1150);
+        drawInvite(ctx, m.to);
+        var caption = fmt(t(m.changed ? "share.migCaptionChanged" : "share.migCaptionSame"),
+          { from: ANIMALS[m.from].name[loc], to: ANIMALS[m.to].name[loc], url: siteUrl(m.to) });
+        openSheet(canvas, "infovore-migration-" + m.from + "-" + m.to + ".png", caption, siteUrl(m.to));
       });
     });
   }
