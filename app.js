@@ -488,20 +488,10 @@
       : fmt(t("migration.same"), { animal: animalName(m.to) })) + "</p>";
     html += '<p class="note">' + esc(fmt(t("migration.interval"), { days: m.days })) +
       (m.short ? " " + esc(fmt(t("migration.intervalShort"), { period: m.period })) : "") + "</p>";
-    if (!m.changed) html += "<p>" + esc(t("migration.sameBody")) + "</p>";
-    html += '<h3 class="sub">' + esc(t("migration.litTitle")) + "</h3>";
-    html += "<p>" + (m.lit.length ? esc(m.lit.map(regionName).join(" · ")) : esc(t("migration.litNone"))) + "</p>";
-    html += '<h3 class="sub">' + esc(t("migration.keptTitle")) + "</h3>";
-    html += "<p>" + (m.kept.length ? esc(m.kept.map(regionName).join(" · ")) : esc(t("migration.keptNone"))) + "</p>";
-    html += '<h3 class="sub">' + esc(t("migration.dimsTitle")) + '</h3><div class="mig-dims">';
-    m.dims.forEach(function (x) {
-      var sign = x.delta > 0 ? "+" + x.delta : x.delta < 0 ? "−" + Math.abs(x.delta) : "±0";
-      html += '<div class="mig-row"><span>' + esc(t("dims." + x.dim)) + "</span><span class=\"mig-nums\">" + x.before + " → " + x.after +
-        '</span><span class="mig-delta' + (x.delta > 0 ? " up" : "") + '">' + sign + "</span></div>";
-    });
-    html += "</div>";
-    html += '<h3 class="sub">' + esc(t("migration.activityTitle")) + "</h3>";
     var total = m.actions.length + m.expeditions.length;
+    /* what you did comes first, so an unchanged type reads as "here is the ground you covered", not "nothing lit" */
+    if (!m.changed) html += "<p>" + esc(t(total ? "migration.sameBodyActive" : "migration.sameBody")) + "</p>";
+    html += '<h3 class="sub">' + esc(t("migration.activityTitle")) + "</h3>";
     html += "<p>" + esc(total ? fmt(t("migration.activity"), { a: m.actions.length, e: m.expeditions.length }) : t("migration.activityNone")) + "</p>";
     if (total) {
       html += '<ul class="mig-items">';
@@ -513,6 +503,17 @@
       });
       html += "</ul>";
     }
+    html += '<h3 class="sub">' + esc(t("migration.litTitle")) + "</h3>";
+    html += "<p>" + (m.lit.length ? esc(m.lit.map(regionName).join(" · ")) : esc(t(total ? "migration.litNoneActive" : "migration.litNone"))) + "</p>";
+    html += '<h3 class="sub">' + esc(t("migration.keptTitle")) + "</h3>";
+    html += "<p>" + (m.kept.length ? esc(m.kept.map(regionName).join(" · ")) : esc(t("migration.keptNone"))) + "</p>";
+    html += '<h3 class="sub">' + esc(t("migration.dimsTitle")) + '</h3><div class="mig-dims">';
+    m.dims.forEach(function (x) {
+      var sign = x.delta > 0 ? "+" + x.delta : x.delta < 0 ? "−" + Math.abs(x.delta) : "±0";
+      html += '<div class="mig-row"><span>' + esc(t("dims." + x.dim)) + "</span><span class=\"mig-nums\">" + x.before + " → " + x.after +
+        '</span><span class="mig-delta' + (x.delta > 0 ? " up" : "") + '">' + sign + "</span></div>";
+    });
+    html += "</div>";
     return html + "</div>";
   }
 
