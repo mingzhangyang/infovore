@@ -269,6 +269,17 @@ for (const loc of ["zh", "en"]) {
   assert(["map_shape","verdict","strengths","blindspot","first_step"].every(f => fallbackCopy[f][loc] && fallbackCopy[f][loc] !== ANIMALS.otter[f][loc]), "low Otter uses coherent distinct copy in " + loc);
 }
 assert(S.resultCopy({ animal: "otter", scores: {breadth:55,depth:55,novelty:55,dissent:55,reach:55} }) === ANIMALS.otter, "ordinary Otter copy unchanged");
+console.log("sharing:");
+const QRD = require("./qr.js");
+assert(QRD.site === "https://infovore.orangely.xyz/", "share links use the public domain");
+assert(["", ...Object.keys(ANIMALS)].every(k => {
+  const rows = QRD.codes[k]; return rows && rows.length >= 21 && rows.every(r => r.length === rows.length && /^[01]+$/.test(r));
+}), "a square QR matrix for the site and for every animal's ?from= link");
+for (const loc of ["zh", "en"]) {
+  const sh = UI[loc].share, fr = UI[loc].friend;
+  assert(["cta","sheetTitle","hint","hintInApp","save","close","cardInvite","migCaptionChanged","migCaptionSame"].every(k => sh[k]) &&
+    ["intro","ask","compare","same"].every(k => fr[k]) && sh.caption.includes("{url}"), "share & friend copy complete in " + loc);
+}
 const { runAppRegressions } = await import("./test-app.mjs");
 runAppRegressions({ S, data: require("./data.js"), assert, fallback, fallbackAnswers, t0 });
 

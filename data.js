@@ -164,7 +164,22 @@
         "system": "分享到…",
         "copyCaption": "复制配文",
         "copied": "配文已复制",
-        "caption": "我是{animal}（示意稀有度 {pct}%）。我的盲区：{blind} 你是哪种信息动物？来测测：{url}"
+        "cta": "分享我的结果",
+        "sheetTitle": "你的分享卡",
+        "hint": "手机上长按图片即可保存；也可以直接分享或保存。",
+        "hintInApp": "长按图片，保存到相册，再发给朋友或发到小红书。",
+        "save": "保存图片",
+        "close": "关闭",
+        "cardInvite": "扫码测测：你是哪种信息动物？",
+        "migCaptionChanged": "我从{from}迁徙成了{to}。你是哪种信息动物？来测测：{url}",
+        "migCaptionSame": "复测了一次，我仍是{to}，地图上又亮了一点。你是哪种信息动物？来测测：{url}",
+        "caption": "我是{animal}（示意稀有度 {pct}%）。我的盲区：{blind}你是哪种信息动物？来测测：{url}"
+      },
+      "friend": {
+        "intro": "你的朋友测出来是{animal}。",
+        "ask": "你呢？32 道题，大约 3 分钟。",
+        "compare": "你的朋友是{animal}——把这张卡发给 TA 看看你们哪里不一样。",
+        "same": "你和朋友一样，都是{animal}。"
       },
       "lang": {
         "zh": "中文",
@@ -324,7 +339,22 @@
         "system": "Share…",
         "copyCaption": "Copy caption",
         "copied": "Caption copied",
+        "cta": "Share my result",
+        "sheetTitle": "Your share card",
+        "hint": "On a phone, long-press the image to save it — or share or save it below.",
+        "hintInApp": "Long-press the image to save it to your photos, then send it or post it.",
+        "save": "Save image",
+        "close": "Close",
+        "cardInvite": "Scan to find out: what's your information animal?",
+        "migCaptionChanged": "I migrated from {from} to {to}. What's your information animal? Take the test: {url}",
+        "migCaptionSame": "Retook it — still {to}, with a little more of the map lit. What's your information animal? Take the test: {url}",
         "caption": "I'm {animal} (illustrative rarity {pct}%). My blind spot: {blind} What's your information animal? Take the test: {url}"
+      },
+      "friend": {
+        "intro": "Your friend turned out to be {animal}.",
+        "ask": "What about you? 32 questions, about 3 minutes.",
+        "compare": "Your friend is {animal} — send them your card and see where you differ.",
+        "same": "Same as your friend: you're both {animal}."
       },
       "lang": {
         "zh": "中文",
