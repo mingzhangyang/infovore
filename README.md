@@ -51,6 +51,7 @@ infovore（info + -vore，如 carnivore 食肉 / herbivore 食草——专门吃
 | `INTERVENTIONS.md` | 干预库入库核对表（`node tools/library-report.mjs > INTERVENTIONS.md` 生成） |
 | `qr.js` | 分享卡二维码矩阵（`tools/make-qr.mjs` 生成，勿手改） |
 | `og.jpg` | 链接预览图（`tools/og.html` + `tools/make-og.cjs` 生成） |
+| `privacy.html` | 隐私说明页（双语、纯静态，页脚链接）：零上传、零 Cookie、零统计，本地存什么、怎么删 |
 | `favicon.svg` | 站点图标 |
 | `test.mjs` | `node test.mjs`：直接测 `scoring.js`——题量/双语完整性、2000 组 Monte Carlo、井蛙学者定向答案组、行动单、地图点亮、断句、稀有度占位标注 |
 | `SPEC.md` | 设计方案原文（内容与计分的唯一事实来源） |

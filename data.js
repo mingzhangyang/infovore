@@ -162,6 +162,11 @@
         "lowProfileVerdict": "什么都碰一点，但哪一处都还没点亮——整张地图还在雾里。",
         "footer": "infovore · 信息动物测试",
         "system": "分享到…",
+        "systemFallback": "这个浏览器没能打开系统分享。配文和链接已复制好，直接粘贴发给朋友即可；图片可以点「保存图片」。",
+        "systemFallbackManual": "这个浏览器没能打开系统分享，也没能复制配文。请长按或选中下方文字手动复制；图片可以点「保存图片」。",
+        "preparing": "正在准备分享图片…",
+        "textOnly": "当前无法通过系统分享发送图片，将分享配文和链接。图片可以单独保存。",
+        "copyFailed": "未能复制配文，请长按或选中下方文字手动复制。",
         "copyCaption": "复制配文",
         "copied": "配文已复制",
         "cta": "分享我的结果",
@@ -337,6 +342,11 @@
         "lowProfileVerdict": "A little of everything, nothing lit yet — the whole map is still in fog.",
         "footer": "infovore · What's Your Information Animal?",
         "system": "Share…",
+        "systemFallback": "This browser couldn't open its share panel. The caption and link are copied — paste them to a friend; use Save image for the picture.",
+        "systemFallbackManual": "This browser couldn't open its share panel or copy the caption. Select the text below to copy it manually; use Save image for the picture.",
+        "preparing": "Preparing share image…",
+        "textOnly": "The image cannot be sent via system share here. The caption and link will be shared; you can save the image separately.",
+        "copyFailed": "Couldn't copy the caption. Select the text below to copy it manually.",
         "copyCaption": "Copy caption",
         "copied": "Caption copied",
         "cta": "Share my result",
@@ -2633,8 +2643,8 @@
         "en": "Lit everywhere, but all shallows; no deep water anywhere."
       },
       "first_step": {
-        "zh": "不给新东西。从他的收藏夹里捞一篇存了最久的，让他真读完——点亮第一个深水点。",
-        "en": "Nothing new: pull the oldest saved item and actually finish it — light the first deep point."
+        "zh": "不给新东西。从你的收藏夹里捞一篇存了最久的，真的读完——点亮你的第一个深水点。",
+        "en": "Nothing new: pull the oldest item you've saved and actually finish it — light your first deep point."
       }
     },
     "owl": {
@@ -2757,8 +2767,8 @@
         "en": "Distant continents lit; the very center — local, nearby — a quiet fog."
       },
       "first_step": {
-        "zh": "推本地题：自己城市里一个正在消失的老行当，练「低头看」。",
-        "en": "A local story: a vanishing old trade in the user's own city — practice looking down."
+        "zh": "推本地题：你自己城市里一个正在消失的老行当，练「低头看」。",
+        "en": "A local story: a vanishing old trade in your own city — practice looking down."
       }
     },
     "frog_scholar": {
@@ -2784,7 +2794,7 @@
         "en": "Everything beyond the well's mouth: neighboring fields, ordinary people's worlds, beauty unrelated to your work. Your risk isn't ignorance — it's assuming there's nothing worth seeing out there."
       },
       "map_shape": {
-        "zh": "一个点亮到发白，其余整张图是雾——反差全场最大，所以他的地图最有冲击力。",
+        "zh": "一个点亮到发白，其余整张图是雾——反差全场最大，所以这一型的地图最有冲击力。",
         "en": "One point lit white-hot; the rest of the map fog — the strongest contrast of any type, which makes this map the most striking."
       },
       "first_step": {
@@ -2819,8 +2829,8 @@
         "en": "Broadly half-lit, little fog, no brilliant point."
       },
       "first_step": {
-        "zh": "不推远方，推深度：在他最常看的主题里给一篇最硬的长文，帮他挖第一座山。",
-        "en": "Not distance — depth: the hardest long read inside his favorite topic, to start his first mountain."
+        "zh": "不推远方，推深度：在你最常看的主题里读一篇最硬的长文，挖出你的第一座山。",
+        "en": "Not distance — depth: the hardest long read inside your favorite topic, to start your first mountain."
       }
     }
   };

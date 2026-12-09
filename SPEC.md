@@ -390,7 +390,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **强项 / Strengths：** 广度极高、反应快、天然抗茧 / huge breadth, fast, naturally bubble-resistant on topics
 - **盲区 / Blind spot：** 深度。收藏夹是你的第二大脑，也是你的坟墓——存了等于看过，是你最熟练的自我欺骗。/ Depth. Your saved list is your second brain and your graveyard — "saved" is not "seen," and you know it.
 - **地图初始形态 / Initial map：** 亮点遍地但全是浅滩，没有一处深水区。/ Lit everywhere, but all shallows; no deep water anywhere.
-- **第一探 / First expedition：** 不给新东西。从他的收藏夹里捞一篇存了最久的，让他真读完——点亮第一个深水点。/ Nothing new: pull the oldest saved item and actually finish it — light the first deep point.
+- **第一探 / First expedition：** 不给新东西。从你的收藏夹里捞一篇存了最久的，真的读完——点亮你的第一个深水点。/ Nothing new: pull the oldest item you've saved and actually finish it — light your first deep point.
 
 ### 3. 猫头鹰 Owl — 稀有度 11%
 
@@ -426,7 +426,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **强项 / Strengths：** 远望极高、全球感、议题感强 / exceptional reach, global sense, issue awareness
 - **盲区 / Blind spot：** 落地。远方的苦难你如数家珍，身边人的生活你一知半解；大叙事很满，小日子很空。/ Landing. You can recite distant suffering in detail and know surprisingly little about the lives around you; big narratives full, small days empty.
 - **地图初始形态 / Initial map：** 远处大陆都亮着，正中心（本地与身边）是一块安静的雾。/ Distant continents lit; the very center — local, nearby — a quiet fog.
-- **第一探 / First expedition：** 推本地题：自己城市里一个正在消失的老行当，练「低头看」。/ A local story: a vanishing old trade in the user's own city — practice looking down.
+- **第一探 / First expedition：** 推本地题：你自己城市里一个正在消失的老行当，练「低头看」。/ A local story: a vanishing old trade in your own city — practice looking down.
 
 ### 7. 井蛙学者 The Frog Scholar — 稀有度 6%
 
@@ -434,7 +434,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **Verdict EN:** Credit first: your well is genuinely deep. In your field you out-dig 94% of people — verification, grind, patience, you have them all. There's just one problem: the mouth of a well is only so wide, and it's been a long time since you looked up. You've half forgotten there's a sky.
 - **强项 / Strengths：** 深度全场最高、专业可靠、能成事 / the deepest digger of all, professionally solid, gets things done
 - **盲区 / Blind spot：** 井口之外的一切：相邻学科、普通人的世界、和你领域无关的美。你的风险不是无知，是「以为外面没有值得看的」。/ Everything beyond the well's mouth: neighboring fields, ordinary people's worlds, beauty unrelated to your work. Your risk isn't ignorance — it's assuming there's nothing worth seeing out there.
-- **地图初始形态 / Initial map：** 一个点亮到发白，其余整张图是雾——反差全场最大，所以他的地图最有冲击力。/ One point lit white-hot; the rest of the map fog — the strongest contrast of any type, which makes this map the most striking.
+- **地图初始形态 / Initial map：** 一个点亮到发白，其余整张图是雾——反差全场最大，所以这一型的地图最有冲击力。/ One point lit white-hot; the rest of the map fog — the strongest contrast of any type, which makes this map the most striking.
 - **第一探 / First expedition：** 只推相邻学科（距离 1 步）：物理学家推一篇天文学史，程序员推一篇语言学趣谈。绝不能第一步就空降远方。/ A neighboring field only, one step away — never airdrop a Frog Scholar into the far distance on day one.
 
 ### 8. 水獭 Otter — 稀有度 25%
@@ -444,7 +444,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **强项 / Strengths：** 五维均衡、心态开放、最不容易被茧困住 / balanced on all five dimensions, open, the hardest to trap in a bubble
 - **盲区 / Blind spot：** 主轴。什么都喜欢的人，最难回答「你最在乎什么」。/ A main axis. People who like everything struggle to answer "what do you care about most?"
 - **地图初始形态 / Initial map：** 大面积半亮，雾很少，但也没有特别亮的点。/ Broadly half-lit, little fog, no brilliant point.
-- **第一探 / First expedition：** 不推远方，推深度：在他最常看的主题里给一篇最硬的长文，帮他挖第一座山。/ Not distance — depth: the hardest long read inside his favorite topic, to start his first mountain.
+- **第一探 / First expedition：** 不推远方，推深度：在你最常看的主题里读一篇最硬的长文，挖出你的第一座山。/ Not distance — depth: the hardest long read inside your favorite topic, to start your first mountain.
 
 ---
 

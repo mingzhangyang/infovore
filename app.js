@@ -605,15 +605,47 @@
     });
   }
   function copyCaption(a, r, btn) { copyText(captionText(a, r), btn); }
-  function copyText(text, btn) {
-    function done() { if (btn) { var old = btn.textContent; btn.textContent = t("share.copied"); setTimeout(function () { btn.textContent = old; }, 1600); } }
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, done); }
-    else {
-      var ta = document.createElement("textarea");
-      ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); } catch (e) {}
-      document.body.removeChild(ta); done();
+  function showManualCopy(text, btn) {
+    var parent = btn.parentNode, panel = parent.querySelector(".manual-copy");
+    if (!panel) {
+      panel = document.createElement("label");
+      panel.className = "manual-copy";
+      var hint = document.createElement("span"), field = document.createElement("textarea");
+      hint.textContent = t("share.copyFailed"); hint.setAttribute("role", "status");
+      field.readOnly = true; field.rows = 4;
+      panel.appendChild(hint); panel.appendChild(field); parent.appendChild(panel);
     }
+    panel.querySelector("textarea").value = text;
+  }
+  /* cb(ok) is told whether the text really reached the clipboard */
+  function copyText(text, btn, cb) {
+    function finish(ok) {
+      if (btn && btn.isConnected) {
+        btn.textContent = t(ok ? "share.copied" : "share.copyCaption");
+        if (ok) {
+          var panel = btn.parentNode.querySelector(".manual-copy");
+          if (panel) panel.remove();
+          setTimeout(function () { btn.textContent = t("share.copyCaption"); }, 1600);
+        } else showManualCopy(text, btn);
+      }
+      if (cb) cb(ok);
+    }
+    function legacy() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      try { ta.select(); return document.execCommand("copy") === true; }
+      catch (e) { return false; }
+      finally { document.body.removeChild(ta); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        Promise.resolve(navigator.clipboard.writeText(text)).then(function () { finish(true); },
+          function () { finish(legacy()); });
+        return;
+      }
+    } catch (e) {} // clipboard access can also throw synchronously
+    finish(legacy());
   }
 
   function buildCard(a, r, cb) {
@@ -696,8 +728,9 @@
     var html = '<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="' + esc(t("share.sheetTitle")) + '">' +
       '<img class="sheet-card" src="' + dataUrl + '" alt="' + esc(t("share.sheetTitle")) + '">' +
       '<p class="sheet-hint">' + esc(t(IN_APP ? "share.hintInApp" : "share.hint")) + "</p>" +
+      '<p class="sheet-status" id="sheet-status" role="status" aria-live="polite" hidden></p>' +
       '<div class="sheet-actions">' +
-      (canShare ? '<button class="btn" id="sheet-system">' + esc(t("share.system")) + "</button>" : "") +
+      (canShare ? '<button class="btn" id="sheet-system" disabled>' + esc(t("share.preparing")) + "</button>" : "") +
       (IN_APP ? "" : '<button class="btn' + (canShare ? " secondary" : "") + '" id="sheet-save">' + esc(t("share.save")) + "</button>") +
       '<button class="btn secondary" id="sheet-copy">' + esc(t("share.copyCaption")) + "</button>" +
       '<button class="link-btn" id="sheet-close">' + esc(t("share.close")) + "</button></div></div>";
@@ -709,21 +742,48 @@
     document.addEventListener("keydown", onKey);
     sheet.onclick = function (e) { if (e.target === sheet) close(); };
     document.getElementById("sheet-close").addEventListener("click", close);
-    document.getElementById("sheet-copy").addEventListener("click", function (ev) { copyText(caption, ev.target); });
+    var copyBtn = document.getElementById("sheet-copy"), status = document.getElementById("sheet-status");
+    copyBtn.addEventListener("click", function () { status.hidden = true; copyText(caption, copyBtn); });
     var save = document.getElementById("sheet-save");
     if (save) save.addEventListener("click", function () {
       var link = document.createElement("a");
       link.download = filename; link.href = dataUrl;
       document.body.appendChild(link); link.click(); document.body.removeChild(link);
     });
-    var sys = document.getElementById("sheet-system");
-    if (sys) sys.addEventListener("click", function () {
-      canvas.toBlob(function (blob) {
-        var payload = blob ? { files: [new File([blob], filename, { type: "image/png" })], text: caption } : null;
-        if (payload && navigator.canShare && navigator.canShare(payload)) navigator.share(payload).catch(function () {});
-        else navigator.share({ text: caption, url: url }).catch(function () {});
-      }, "image/png");
-    });
+    /* Wait for encoding before enabling native share. The eventual share() call
+     * stays synchronous with the click, preserving Safari's user activation. */
+    var sys = document.getElementById("sheet-system"), payload = { text: caption, url: url };
+    if (sys) {
+      function ready(blob) {
+        if (!sys.isConnected) return;
+        try {
+          if (blob && typeof File === "function" && navigator.canShare) {
+            var image = { files: [new File([blob], filename, { type: "image/png" })], text: caption };
+            if (navigator.canShare(image)) payload = image;
+          }
+        } catch (e) {} // encoding/file-sharing failure: the image can still be saved
+        if (!payload.files) { status.textContent = t("share.textOnly"); status.hidden = false; }
+        sys.textContent = t("share.system"); sys.disabled = false;
+      }
+      sys.addEventListener("click", function () {
+        if (sys.disabled || !sys.isConnected) return;
+        var p;
+        try { p = navigator.share(payload); } catch (e) { p = Promise.reject(e); }
+        Promise.resolve(p).catch(function (err) {
+          if (err && err.name === "AbortError") return; // the person closed the share panel
+          shareFallback();
+        });
+      });
+      try { canvas.toBlob(ready, "image/png"); } catch (e) { ready(null); }
+    }
+    function shareFallback() {
+      if (!status.isConnected) return;
+      copyText(caption, copyBtn, function (ok) {
+        if (!status.isConnected) return;
+        status.textContent = t(ok ? "share.systemFallback" : "share.systemFallbackManual");
+        status.hidden = false;
+      });
+    }
     document.getElementById("sheet-close").focus();
   }
   function shareResult(a, r) {
