@@ -3,6 +3,7 @@
  * Run: node test.mjs
  */
 import { createRequire } from "node:module";
+import "./test-share.mjs";
 const require = createRequire(import.meta.url);
 const { UI, QUESTIONS, ANIMALS, ANALYSIS, DIMENSIONS } = require("./data.js");
 

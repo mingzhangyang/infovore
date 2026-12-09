@@ -232,4 +232,7 @@ h3.sub { font-size: 15px; margin: 18px 0 6px; color: var(--ink); }
 .sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .sheet-actions .btn { flex: 1 1 40%; }
 .sheet-actions .link-btn { flex: 1 1 100%; }
+#sheet-system:disabled { opacity: .55; cursor: wait; }
+.manual-copy { flex: 1 1 100%; display: grid; gap: 6px; text-align: left; font-size: 13px; color: var(--ink); }
+.manual-copy textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit; resize: vertical; user-select: text; -webkit-user-select: text; }
 body.sheet-open { overflow: hidden; }
