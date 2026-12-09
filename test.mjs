@@ -49,6 +49,14 @@ for (const a of Object.values(ANIMALS)) {
 }
 assert(animalParity, "every animal field present in zh + en, rarity integer");
 assert(Object.values(ANIMALS).reduce((s, a) => s + a.rarity, 0) === 100, "rarities sum to 100");
+/* The test never asks anyone's gender: copy speaks to "you", or says "they" / 对方 for others. */
+const gendered = [];
+for (const [k, a] of Object.entries(ANIMALS)) for (const [f, v] of Object.entries(a)) {
+  if (!v || typeof v !== "object") continue;
+  if (/\b(he|him|his|she|her|hers)\b/i.test(v.en || "")) gendered.push(k + "." + f + ".en");
+  if (/[他她](?!们|人)/.test((v.zh || "").replace(/其他/g, ""))) gendered.push(k + "." + f + ".zh");
+}
+assert(gendered.length === 0, "animal copy has no gendered pronouns" + (gendered.length ? ": " + gendered.join(", ") : ""));
 
 /* ---------- Monte Carlo ---------- */
 console.log("monte carlo:");
@@ -150,6 +158,17 @@ assert(!fresh.includes("a:breadth:1") && !fresh.includes("a:breadth:2") && fresh
   "items finished before this result are not drawn again; weakest dimension still gets 2");
 const during = { "a:breadth:1": 1500 };
 assert(S.actionListFor(lop, during, 1000).items[0].id === "a:breadth:1", "items finished during this result stay in the list (ticked)");
+{
+  const bad = [];
+  const walk = (v, path) => {
+    if (typeof v === "string") {
+      if (path.endsWith(".en") && /\b(he|him|his|she|her|hers)\b/i.test(v)) bad.push(path);
+      if (path.endsWith(".zh") && /[他她](?!们|人)/.test(v.replace(/其他/g, ""))) bad.push(path);
+    } else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, path + "." + k);
+  };
+  for (const d of Object.keys(LIB.ACTIONS)) { walk(LIB.ACTIONS[d], d + ".actions"); walk(LIB.EXPEDITIONS[d], d + ".expeditions"); }
+  assert(bad.length === 0, "library copy has no gendered pronouns" + (bad.length ? ": " + bad.join(", ") : ""));
+}
 const usedUp = Object.fromEntries(LIB.ACTIONS.breadth.map(x => [x.id, 1]));
 const fall = S.actionListFor(lop, usedUp, 1000);
 assert(fall.items.length === 3 && dimsOf(fall).join() === "reach,reach,reach", "exhausted dimension passes its slots to the next-weakest");
