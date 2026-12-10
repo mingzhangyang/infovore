@@ -137,3 +137,116 @@ export function runAppRegressions({ S, data, assert, fallback, fallbackAnswers, 
   newKeep.checked = true; newKeep.handlers.change();
   assert(!!records.read(g, "done", {})[newKeep.getAttribute("data-item")], "current-round keep remains writable");
 }
+
+/* A result saved under scoring v1 (no version field) is re-scored from its
+ * own answers on load, the page says what changed, and the migration report
+ * flags that the previous test used the old rules. */
+export function runRescoreRegression({ S, data, assert, t0, answers }) {
+  const values = new Map(), clock = { now: t0 + S.DAY };
+  const storage = { getItem: k => values.get(k) ?? null, setItem: (k,v) => values.set(k,v), removeItem: k => values.delete(k) };
+  const v1 = S.computeResult(answers, 1);
+  const saved = { animal: v1.animal, scores: v1.scores, near: v1.near, answers, ts: t0 };
+  const earlier = { animal: "ant", scores: { breadth: 30, depth: 60, novelty: 40, dissent: 30, reach: 30 }, ts: t0 - 40 * S.DAY };
+  values.set("infovore.result", JSON.stringify(saved));
+  values.set("infovore.history", JSON.stringify([earlier, { animal: saved.animal, scores: saved.scores, ts: t0 }]));
+  const tab = openTab(S, data, storage, clock);
+  tab.click("btn-resume");
+  const stored = JSON.parse(values.get("infovore.result"));
+  assert(stored.v === S.VERSION && stored.scores.dissent === S.computeResult(answers).scores.dissent &&
+    stored.rescored.v === 1 && stored.rescored.scores.dissent === v1.scores.dissent, "saved v1 result is re-scored from its answers on load, old scores kept");
+  const hist = JSON.parse(values.get("infovore.history"));
+  assert(hist.length === 2 && hist[1].v === S.VERSION && hist[1].scores.dissent === stored.scores.dissent && !hist[0].v,
+    "its history entry is replaced in place; the earlier v1 entry is kept as it was");
+  const html = tab.view("result").innerHTML;
+  const esc = t => t.replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  assert(html.includes(v1.scores.dissent + " → " + stored.scores.dissent) && html.includes(esc("(" + data.SCORING.revisions[0].date + ") " + data.SCORING.revisions[0].note.en)),
+    "result page explains the re-score, each revision with its own date");
+  assert(html.includes("To keep the comparison fair, this report scores this test under those rules too"), "migration report compares under the earlier test's rules and says so");
+  /* The full-marks option of a question that cost points must not appear
+   * anywhere on the page (it would be an answer key for the next retest). */
+  const why = S.scoreBreakdown(answers, stored.scores), leaked = [];
+  for (const dim of data.DIMENSIONS) for (const row of why[dim].lost) for (const id of row.best) {
+    if (id === answers[row.index]) continue;
+    const text = data.QUESTIONS[row.index].options.find(o => o.id === id).text.en;
+    if (html.includes(esc(text))) leaked.push("Q" + (row.index + 1) + id);
+  }
+  assert(html.includes('id="why-dissent"') && leaked.length === 0, "breakdown renders without naming any full-marks option" + (leaked.length ? ": " + leaked.join(", ") : ""));
+  const oneTrade = data.DIMENSIONS.filter(d => why[d].traded.length === 1);
+  assert(oneTrade.length === 0 || html.includes(" trades one habit against another"), "a single traded question reads in the singular (" + oneTrade.join() + ")");
+  const again = openTab(S, data, storage, clock);
+  again.click("btn-resume");
+  assert(JSON.parse(values.get("infovore.result")).rescored.scores.dissent === v1.scores.dissent, "re-scoring is idempotent across reloads");
+  tab.click("btn-retake");
+  for (let i = 0; i < 10; i++) tab.answer(answers[i]);
+  const lead = S.joinDims(S.leadingDims(answers.slice(0, 10)), "en");
+  /* reach cap: the visible summary must explain why reach shows 35 */
+  const nearAnswers = data.QUESTIONS.map(q => (q.options.find(o => o.score.near) || q.options.reduce((m, o) => o.score.reach > m.score.reach ? o : m)).id);
+  const nearRes = S.computeResult(nearAnswers);
+  values.set("infovore.result", JSON.stringify({ ...nearRes, answers: nearAnswers, ts: t0 + 2 }));
+  const capTab = openTab(S, data, storage, clock);
+  capTab.click("btn-resume");
+  const summary = capTab.view("result").innerHTML.match(/<details class="why" id="why-reach"[^>]*><summary>([^<]*)<\/summary>/);
+  assert(nearRes.scores.reach === 35 && summary && summary[1].includes("reach is capped at 35"), "capped reach: the summary itself says why the score is 35");
+  assert(lead && tab.view("teaser").innerHTML.includes("so far, " + lead + " are tied for brightest"), "Q10 teaser names the dimensions tied for brightest so far (" + lead + ")");
+}
+
+/* Keep assessment copy separate from action-brightened levels, and exercise
+ * the actual migration-card function with the mixed-version Ant fixture. */
+export function runMapAndShareRegression({ S, data, assert, t0, antAnswers }) {
+  const values = new Map(), clock = { now: t0 + S.DAY };
+  const storage = { getItem: k => values.get(k) ?? null, setItem: (k,v) => values.set(k,v), removeItem: k => values.delete(k) };
+  const scores = { breadth: 55, depth: 69, novelty: 55, dissent: 55, reach: 36 };
+  const result = { animal: S.assignAnimal(scores), scores, v: S.VERSION, ts: t0 };
+  assert(result.animal === "otter" && S.resultCopy(result).personal, "fixture: personal Otter map with reach 36");
+  values.set("infovore.result", JSON.stringify(result));
+  const tab = openTab(S, data, storage, clock);
+  tab.click("btn-resume");
+  const shape = () => tab.view("result").innerHTML.match(/<p class="map-shape">.*?<\/p>/)[0];
+  for (const loc of ["zh", "en"]) {
+    tab.click("lang-" + loc);
+    const reachRow = () => tab.view("result").innerHTML.match(/<div class="mapfoot-row state-[^"]+">.*?<\/div>/g)
+      .find(row => row.includes("<small>" + data.UI[loc].dims.reach + "</small>"));
+    const initial = shape(), action = tab.actions().find(n => n.getAttribute("data-item").startsWith("a:reach:"));
+    assert(initial.includes(loc === "zh" ? "测评时" : "at assessment") && reachRow().includes("state-fog"), "map labels the assessment baseline in " + loc);
+    assert(!!action, "fixture has a Reach action in " + loc);
+    if (!action) continue;
+    const id = action.getAttribute("data-item");
+    action.checked = true; action.handlers.change();
+    assert(shape() === initial && reachRow().includes("state-half") && reachRow().includes('class="dim-val">36'), "completion brightens reach but preserves labelled assessment copy and score in " + loc);
+    const undo = tab.actions().find(n => n.getAttribute("data-item") === id);
+    undo.checked = false; undo.handlers.change();
+    assert(shape() === initial && reachRow().includes("state-fog"), "undo restores fog without changing assessment copy in " + loc);
+  }
+
+  const old = { ...S.computeResult(antAnswers, 1), ts: t0 - 40 * S.DAY };
+  const current = { ...S.computeResult(antAnswers), answers: antAnswers, ts: t0 };
+  const aligned = S.migrationReport(old, current, {}, 30);
+  assert(aligned.rules.aligned && !aligned.changed && aligned.to === "ant" && current.animal !== aligned.to, "fixture: current animal differs from aligned comparison");
+  const mixed = S.migrationReport(old, { ...current, answers: undefined }, {}, 30);
+  const same = S.migrationReport({ ...current, ts: old.ts }, current, {}, 30);
+  const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
+  const cardCode = section("  var SITE =", "  function captionText(") + section("  function drawInvite(", "  /* ---------- language toggle");
+  for (const loc of ["zh", "en"]) {
+    for (const [report, captionKey, legendKey] of [[aligned, "migCaptionAligned", "cardLegendAligned"], [mixed, "migCaptionMixed", "cardLegendMixed"], [same, "migCaptionSame", "cardLegend"]]) {
+      const qrKeys = [], artKeys = [], text = [];
+      let shared;
+      const ctx = { fillRect() {}, strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, save() {}, restore() {}, arc() {}, fill() {}, fillText(value) { text.push(value); } };
+      const fmt = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+      const t = key => key.split(".").reduce((o, k) => o[k], data.UI[loc]);
+      const site = "https://infovore.orangely.xyz/";
+      vm.runInNewContext(cardCode + "\nshareMigration(current, report);", {
+        current, report, state: { locale: loc }, ANIMALS: data.ANIMALS, t, fmt,
+        window: { INFOVORE_QR: { site, codes: new Proxy({}, { get(_, key) { qrKeys.push(key); return ["1"]; } }) } },
+        document: { createElement: () => ({ getContext: () => ctx }) },
+        loadArt(key, cb) { artKeys.push(key); cb(null); },
+        openSheet(canvas, filename, caption, url) { shared = { caption, url }; }
+      });
+      const url = site + "?from=" + current.animal;
+      assert(shared && shared.url === url && shared.caption === fmt(data.UI[loc].share[captionKey], {
+        from: data.ANIMALS[report.from].name[loc], to: data.ANIMALS[report.to].name[loc], current: data.ANIMALS[current.animal].name[loc], url
+      }) && qrKeys.join() === current.animal, "migration invitation QR and share URL use current animal; standalone caption uses correct basis (" + loc + ", " + captionKey + ")");
+      assert(artKeys.join() === [report.from, report.to].join() && text.includes(data.UI[loc].migration[legendKey]), "migration card keeps comparison animals and states scoring basis (" + loc + ", " + legendKey + ")");
+    }
+  }
+}
+

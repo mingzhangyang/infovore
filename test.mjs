@@ -289,6 +289,138 @@ for (const loc of ["zh", "en"]) {
   assert(["map_shape","verdict","strengths","blindspot","first_step"].every(f => fallbackCopy[f][loc] && fallbackCopy[f][loc] !== ANIMALS.otter[f][loc]), "low Otter uses coherent distinct copy in " + loc);
 }
 assert(S.resultCopy({ animal: "otter", scores: {breadth:55,depth:55,novelty:55,dissent:55,reach:55} }) === ANIMALS.otter, "ordinary Otter copy unchanged");
+console.log("score breakdown:");
+/* Invite-test feedback (2026-12-10): an Otter with depth 69 and dissent 35
+ * who picked 2a ("finish it and think about where it's right") asked which
+ * questions pulled dissent down. This fixture reproduces that profile. */
+const whyAnswers = "aadaacbbaaadcddddcbacaacadacdbab".split("");
+const whyV1 = computeResult(whyAnswers, 1), whyRes = computeResult(whyAnswers);
+assert(whyV1.animal === "otter" && whyV1.scores.depth === 69 && whyV1.scores.dissent === 35 && whyAnswers[1] === "a" && whyV1.v === 1,
+  "fixture reproduces the reported Otter under scoring v1 (depth 69, dissent 35, chose 2a)");
+assert(whyRes.v === S.VERSION && whyRes.scores.dissent === 53 && whyRes.scores.depth === 69 && whyRes.animal === "otter",
+  "under the current rules the same answers give dissent 53 (Q5a, Q15d, Q27a now count), depth unchanged");
+const whyOld = S.scoreBreakdown(whyAnswers, whyV1.scores, 1);
+assert(whyOld && whyOld.dissent.raw === 6 && whyOld.dissent.max === 17 &&
+  JSON.stringify(whyOld.dissent.traded.map(x => x.index + 1).sort((a, b) => a - b)) === "[5,15,27,29]", "v1 breakdown still explains the v1 score (trades on Q5, Q15, Q27, Q29)");
+assert(S.scoreBreakdown(whyAnswers, whyV1.scores) === null, "v1 scores are not explained with the v2 table");
+const why = S.scoreBreakdown(whyAnswers, whyRes.scores);
+assert(DIMENSIONS.every(d => {
+  const b = why[d];
+  return b.raw === b.rows.reduce((n, x) => n + x.got, 0) && b.max === S.MAX[d] && b.max === b.rows.reduce((n, x) => n + x.max, 0) &&
+    b.score === whyRes.scores[d] && b.lost.length + b.full.length === b.rows.length;
+}), "every dimension's rows add up to its raw score, its max, and the shown score");
+const wd = why.dissent;
+assert(wd.rows.length === 10 && wd.raw === 9 && wd.max === 17, "dissent: 10 counting questions, 9 of 17 points");
+assert(wd.full.some(x => x.index === 1 && x.chosen === "a" && x.got === 2), "dissent: 2a is listed as full marks, not as a drop");
+assert(wd.lost.every((x, i, a) => i === 0 || (a[i - 1].max - a[i - 1].got) >= (x.max - x.got)), "dissent: drops are ordered by points lost");
+assert(JSON.stringify(wd.traded.map(x => x.index + 1).sort((a, b) => a - b)) === "[15,27,29]" && wd.traded.every(x => x.tradeoff.join() === "depth"),
+  "dissent: remaining depth-for-dissent trades are Q15, Q27 (1 point each) and Q29 (2 points)");
+assert(wd.full.some(x => x.index === 4 && x.chosen === "a"), "dissent: Q5a (data and primary sources) now earns full marks");
+const q8 = wd.lost.find(x => x.index === 7);
+assert(q8 && q8.elsewhere.join() === "novelty" && q8.tradeoff.length === 0, "Q8b counts toward novelty but is not a trade (8a scores higher on both)");
+const q21 = wd.lost.find(x => x.index === 20);
+assert(q21 && q21.best.join() === "a,b", "ties for full marks list every full-marks option");
+assert(S.scoreBreakdown(whyAnswers, { ...whyRes.scores, dissent: 36 }) === null, "no breakdown when saved answers don't reproduce saved scores");
+assert(S.scoreBreakdown(whyAnswers.slice(0, 31), null) === null && S.scoreBreakdown(undefined, whyRes.scores) === null, "no breakdown without a full answer set");
+const nearAnswers = QUESTIONS.map((q, i) => (q.options.find(o => o.score.near) || q.options.reduce((m, o) => o.score.reach > m.score.reach ? o : m)).id);
+const nearRes = computeResult(nearAnswers), nearWhy = S.scoreBreakdown(nearAnswers, nearRes.scores).reach;
+assert(nearRes.near >= 4 && nearRes.scores.reach === 35 && nearWhy.capped && nearWhy.score === 35, "reach breakdown reports the near cap");
+assert(!why.reach.capped, "no cap note when the cap didn't apply");
+for (const loc of ["zh", "en"]) {
+  const an = UI[loc].analysis;
+  assert(["whySummary","whyMost","whyMostOne","whyMore","whyAllFull","whyListSep","whyTraded","whyLostTitle","whyFullTitle","whyQ","whyChose","whyPoints","whyElsewhere","whyCapped"].every(k => an[k]) &&
+    !an.whyBest && an.whySummary.includes("{got}") && an.whyMost.includes("{list}") && an.whyMost.includes("{more}") && an.whyTraded.includes("{dims}") && an.whyCapped.includes("{near}"), "breakdown copy complete in " + loc);
+}
+/* Band copy must not claim a single answer the user may have contradicted:
+ * the old low/mid dissent lines restated options 2c and 2b. */
+assert(!/基本不看|看了就关/.test(ANALYSIS.dissent.low.zh) && !/mostly don't read|close at once/.test(ANALYSIS.dissent.low.en), "low dissent copy doesn't say you don't read dissent");
+assert(!/找它的漏洞/.test(ANALYSIS.dissent.mid.zh) && !/find their holes/.test(ANALYSIS.dissent.mid.en), "mid dissent copy doesn't restate option 2b");
+/* Same check for the other dimensions: no single option restated as a fact
+ * about everyone in the band (1C "swipe past", 25B ordinary people's lives,
+ * "broad" in low depth), no absolutes the answers can contradict. */
+assert(["novelty", "dissent"].every(d => !/多数题|most of this dimension/.test(ANALYSIS[d].low.zh + ANALYSIS[d].low.en)),
+  "low copy makes no 'most questions' claim a low band can't guarantee");
+assert(!/本能反应是划走/.test(ANALYSIS.novelty.low.zh) && !/instinct .* is to swipe/.test(ANALYSIS.novelty.low.en), "low novelty copy doesn't restate option 1C");
+assert(!/快、广/.test(ANALYSIS.depth.low.zh) && !/quick, broad/.test(ANALYSIS.depth.low.en), "low depth copy makes no breadth claim");
+assert(!/普通人/.test(ANALYSIS.reach.mid.zh) && !/ordinary people/.test(ANALYSIS.reach.mid.en), "mid reach copy doesn't contradict option 25B");
+assert(!/根本没有|基本就是/.test(ANALYSIS.reach.low.zh) && !/no door .* at all|basically/.test(ANALYSIS.reach.low.en), "low reach copy has no absolutes");
+
+console.log("scoring versions:");
+const v1q = S.questionsFor(1);
+assert(v1q !== QUESTIONS && [["q05","a"],["q15","d"],["q27","a"]].every(([q, o]) =>
+  v1q.find(x => x.id === q).options.find(x => x.id === o).score.dissent === 0 &&
+  QUESTIONS.find(x => x.id === q).options.find(x => x.id === o).score.dissent === 1), "v1 table is rebuilt from the revision log; the current table is untouched");
+assert(S.questionsFor(S.VERSION) === QUESTIONS && S.versionOf({}) === 1 && S.versionOf({ v: 2 }) === 2, "versions: current table, unversioned results count as v1");
+const savedV1 = { animal: whyV1.animal, scores: whyV1.scores, near: whyV1.near, answers: whyAnswers, ts: 5 };
+const up = S.rescore(savedV1);
+assert(up !== savedV1 && up.v === S.VERSION && up.scores.dissent === 53 && up.rescored.v === 1 && up.rescored.scores.dissent === 35 && up.ts === 5,
+  "rescore: a v1 result is re-scored from its answers, old numbers kept");
+assert(S.rescore(up) === up && S.rescore(up).rescored.scores.dissent === 35, "rescore is idempotent");
+const noAnswers = { animal: "fox", scores: whyV1.scores, ts: 6 };
+assert(S.rescore(noAnswers) === noAnswers && S.rescore(null) === null, "a result without answers is left as it was");
+const h2 = S.historyWith([{ animal: "otter", scores: whyV1.scores, ts: 5 }], up);
+assert(h2.length === 1 && h2[0].scores.dissent === 53 && h2[0].v === S.VERSION && !h2[0].answers, "history: same-ts entry replaced, version kept, no answers stored");
+/* Same answers, old test under v1, new test under v2: a fair report shows
+ * no change at all, rather than counting the rules change as progress. */
+const rep = S.migrationReport({ animal: whyV1.animal, scores: whyV1.scores, ts: 1 }, { ...up, ts: 40 * S.DAY }, {}, 30);
+assert(rep.rules && rep.rules.aligned && rep.rules.revisions.length === 1 && rep.rules.revisions[0].version === 2 &&
+  rep.dims.every(x => x.delta === 0) && !rep.changed && rep.lit.length === 0, "mixed versions: this test is re-scored under the earlier rules, so identical answers show no change");
+const antPrev = { animal: "ant", scores: { breadth: 30, depth: 70, novelty: 40, dissent: 41, reach: 30 }, ts: 1 };
+const antAnswers = QUESTIONS.map((q, i) => [4, 14, 26].includes(i) ? q.options.find(o => o.score.depth > 0 && o.score.dissent === 1).id :
+  (q.options.find(o => o.score.near) || q.options.reduce((m, o) => (o.score.reach + o.score.dissent) < (m.score.reach + m.score.dissent) ? o : m)).id);
+[[1, "a"], [8, "a"], [20, "b"], [28, "b"]].forEach(([i, id]) => antAnswers[i] = id); // some dissent, little reach: v1 dissent 35
+const antV1 = computeResult(antAnswers, 1), antV2 = computeResult(antAnswers);
+if (antV1.animal === "ant" && antV2.animal !== "ant") {
+  const antRep = S.migrationReport({ ...antPrev, scores: antV1.scores }, { ...antV2, answers: antAnswers, ts: 40 * S.DAY }, {}, 30);
+  assert(!antRep.changed && antRep.to === "ant", "an Ant who only gained from the rules is not reported as migrating (" + antV2.animal + " under v2)");
+} else assert(false, "fixture: answers that are Ant under v1 but not under v2 (" + antV1.animal + "/" + antV2.animal + ")");
+const noAns = S.migrationReport({ animal: whyV1.animal, scores: whyV1.scores, ts: 1 }, { animal: up.animal, scores: up.scores, v: 2, ts: 40 * S.DAY }, {}, 30);
+assert(noAns.rules && !noAns.rules.aligned && noAns.dims.find(x => x.dim === "dissent").delta === 18, "without answers the report can't align; it compares as stored and is flagged");
+assert(S.migrationReport({ ...up, ts: 1 }, { ...up, ts: 40 * S.DAY }, {}, 30).rules === null, "no flag when both tests used the same rules");
+/* Same 2000 profiles, both rule versions: who changes animal. */
+const shift = {};
+for (let run = 0; run < 2000; run++) {
+  const a = QUESTIONS.map(q => q.options[Math.floor(rand() * 4)].id);
+  if (rand() < 0.5) [4, 14, 26].forEach(i => a[i] = QUESTIONS[i].options.find(o => o.score.dissent === 1 && o.score.depth > 0).id);
+  const x = computeResult(a, 1).animal, y = computeResult(a).animal;
+  if (x !== y) shift[x + "→" + y] = (shift[x + "→" + y] || 0) + 1;
+}
+assert(Object.keys(shift).every(k => /→fox$|^ant→/.test(k)), "v2 can only move people into Fox or out of Ant (dissent only rises)");
+console.log("  v1→v2 animal changes:", JSON.stringify(shift));
+
+console.log("copy that must match the scores:");
+const otterCopy = scores => S.resultCopy({ animal: "otter", scores });
+const peakCopy = S.resultCopy(whyRes);
+assert(peakCopy.verdict.zh.startsWith("你身上已经有一处真正亮起来了：深度。") && peakCopy.verdict.en.startsWith("One part of you is already genuinely lit: Depth.") &&
+  !/\{\w+\}/.test(JSON.stringify(peakCopy)) && peakCopy.rarity === ANIMALS.otter.rarity, "Otter with one lit island names it, singular");
+assert(peakCopy.blindspot.zh.startsWith("新奇耐受。这是你地图上雾最浓的一处") && peakCopy.first_step.zh.startsWith("从雾最浓的新奇耐受开始"), "fog wording when the weakest is below 45 (novelty 31)");
+assert(!/没有一座你自己的山|五维均衡/.test(peakCopy.verdict.zh + peakCopy.strengths.zh), "Otter with a lit island isn't told it has no mountain");
+assert(peakCopy.map_shape.zh === "深度已经点亮，异见耐受半亮，广度、远望、新奇耐受还在雾里——还没连成哪一种动物的典型形状。" &&
+  peakCopy.map_shape.en === "Depth lit; Dissent tolerance half-lit; Breadth, Reach and Novelty tolerance still in fog — not yet any one animal's typical shape.",
+  "map shape lists each island's real state (" + peakCopy.map_shape.zh + ")");
+const twoPeaks = otterCopy({ breadth: 50, depth: 70, novelty: 40, dissent: 66, reach: 50 });
+assert(twoPeaks.verdict.zh.startsWith("你身上已经有几处真正亮起来了：深度、异见耐受。") && twoPeaks.verdict.en.startsWith("Parts of you are already genuinely lit: Depth and Dissent tolerance."), "two lit islands: plural wording, brightest first");
+const halfLow = otterCopy({ breadth: 66, depth: 50, novelty: 50, dissent: 50, reach: 50 });
+assert(!/雾/.test(halfLow.blindspot.zh + halfLow.first_step.zh + halfLow.map_shape.zh) && !/fog/i.test(halfLow.blindspot.en + halfLow.first_step.en + halfLow.map_shape.en) &&
+  halfLow.blindspot.zh.startsWith("深度。这是你地图上最暗的一处，还只是半亮"), "no fog anywhere: the weakest is called dimmest, never foggiest");
+const allLit = { breadth: 65, depth: 66, novelty: 69, dissent: 88, reach: 68 };
+assert(S.assignAnimal(allLit) === "otter", "fixture: an all-lit profile can be an Otter");
+const allLitCopy = otterCopy(allLit);
+assert(allLitCopy.verdict.zh.startsWith("五座岛都已经点亮了") && allLitCopy.blindspot.zh.startsWith("广度。五座岛里它最暗，虽然也已点亮") &&
+  !/雾最浓|其余的还没跟上/.test(JSON.stringify(allLitCopy)) && S.actionListFor(allLit, {}, 0).keep, "all five lit: its own copy, and its first step's keep list is real");
+assert(peakCopy.personal && allLitCopy.personal && S.resultCopy(fallback).personal && !S.resultCopy({ animal: "owl", scores: whyRes.scores }).personal &&
+  !otterCopy({ breadth: 55, depth: 55, novelty: 55, dissent: 55, reach: 55 }).personal && UI.zh.map.shapeTitleYours && UI.en.map.shapeTitleYours,
+  "variant copy that describes the person's own map is labelled as theirs, not as the type's typical map");
+assert(!/本周探险就是为它挑的|was picked for it/.test(JSON.stringify(require("./data.js").PEAK_OTTER)), "Otter first step doesn't claim the expedition was picked for that dimension");
+assert(!/远方/.test(ANIMALS.whale.blindspot.zh) && !/faraway/.test(ANIMALS.whale.blindspot.en), "whale blind spot doesn't contradict its reach ≥ 60 rule");
+assert(!/94%/.test(JSON.stringify(ANIMALS.frog_scholar)), "no unlabelled percentile in Frog Scholar copy");
+assert(!UI.zh.quiz.teaser10.includes("远望") && UI.zh.quiz.teaser10.includes("{dims}") && UI.en.quiz.teaser10.includes("{dims}") && UI.zh.quiz.teaser10None && UI.en.quiz.teaser10None && UI.zh.quiz.teaser10Tie.includes("{dims}") && UI.en.quiz.teaser10Tie.includes("{dims}"),
+  "Q10 teaser is built from the answers, not a fixed claim");
+assert(S.leadingDims(Array(10).fill("c")).every(d => DIMENSIONS.includes(d)), "leadingDims only returns known dimensions");
+const nothing = QUESTIONS.slice(0, 10).map(q => q.options.reduce((m, o) => DIMENSIONS.reduce((n, d) => n + (o.score[d] || 0), 0) < DIMENSIONS.reduce((n, d) => n + (m.score[d] || 0), 0) ? o : m).id);
+assert(S.leadingDims(nothing).length === 0, "no leading dimension when the first ten answers score nothing");
+assert(JSON.stringify(S.leadingDims(whyAnswers.slice(0, 10))) === '["breadth","dissent"]', "ties after Q10 are all named (fixture: breadth 5/6 = dissent 5/6)");
+
 console.log("sharing:");
 const QRD = require("./qr.js");
 assert(QRD.site === "https://infovore.orangely.xyz/", "share links use the public domain");
@@ -300,8 +432,10 @@ for (const loc of ["zh", "en"]) {
   assert(["cta","sheetTitle","hint","hintInApp","save","close","cardInvite","migCaptionChanged","migCaptionSame"].every(k => sh[k]) &&
     ["intro","ask","compare","same"].every(k => fr[k]) && sh.caption.includes("{url}"), "share & friend copy complete in " + loc);
 }
-const { runAppRegressions } = await import("./test-app.mjs");
+const { runAppRegressions, runRescoreRegression, runMapAndShareRegression } = await import("./test-app.mjs");
 runAppRegressions({ S, data: require("./data.js"), assert, fallback, fallbackAnswers, t0 });
+runRescoreRegression({ S, data: require("./data.js"), assert, t0, answers: whyAnswers });
+runMapAndShareRegression({ S, data: require("./data.js"), assert, t0, antAnswers });
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

@@ -48,6 +48,7 @@
   try { storage = localStorage; } catch (e) {}
   var records = S.localRecords(storage), generation = records.generation();
   var store, lastMap = null, lastWeek = null, weekTimer;
+  var whyOpen = { ts: null, dims: {} }; // which "where this score comes from" panels are open
   function getJSON(key, fallback) { return records.read(generation, key, fallback); }
   function setJSON(key, val) {
     if (records.write(generation, key, val)) return true;
@@ -56,6 +57,8 @@
   function loadRecords() {
     state.result = getJSON("result", null);
     if (state.result && !(state.result.scores && state.result.animal && state.result.ts)) state.result = null;
+    var upgraded = S.rescore(state.result);
+    if (upgraded !== state.result) { state.result = upgraded; records.write(generation, "result", upgraded); }
     store = { done: getJSON("done", {}), notes: getJSON("notes", {}), history: getJSON("history", []),
       period: S.normPeriod(getJSON("period", 30)) };
     if (state.result) {
@@ -86,7 +89,8 @@
   function syncLatestResult() {
     if (!ensureGeneration()) return false;
     if (state.view === "quiz" || state.view === "teaser") return true;
-    var latest = getJSON("result", state.result);
+    var stored = getJSON("result", state.result), latest = S.rescore(stored);
+    if (latest !== stored) records.write(generation, "result", latest);
     if ((latest && latest.ts) === (state.result && state.result.ts)) return true;
     state.result = latest;
     lastMap = null; lastWeek = null;
@@ -237,9 +241,14 @@
   }
 
   function renderTeaser() {
-    var key = state.teaserAfter === 10 ? "quiz.teaser10" : "quiz.teaser20";
+    var text = t("quiz.teaser20");
+    if (state.teaserAfter === 10) {
+      var lead = S.leadingDims(state.answers.slice(0, 10));
+      text = !lead.length ? t("quiz.teaser10None") :
+        fmt(t(lead.length > 1 ? "quiz.teaser10Tie" : "quiz.teaser10"), { dims: S.joinDims(lead, state.locale) });
+    }
     views.teaser.innerHTML =
-      '<div class="teaser"><div class="dots">· · ·</div><p>' + esc(t(key)) + "</p>" +
+      '<div class="teaser"><div class="dots">· · ·</div><p>' + esc(text) + "</p>" +
       '<button class="btn" id="btn-teaser-next">' + esc(t("quiz.teaserContinue")) + "</button></div>";
     document.getElementById("btn-teaser-next").addEventListener("click", advance);
     show("teaser");
@@ -258,11 +267,11 @@
     if (!ensureGeneration()) return;
     var r = computeResult(state.answers);
     store.history = getJSON("history", store.history);
-    var latest = getJSON("result", state.result);
+    var latest = S.rescore(getJSON("result", state.result));
     if (latest) store.history = S.historyWith(store.history, latest);
     var previous = store.history[store.history.length - 1];
     state.result = {
-      animal: r.animal, scores: r.scores, near: r.near,
+      animal: r.animal, scores: r.scores, near: r.near, v: r.v,
       answers: state.answers.slice(), ts: Math.max(Date.now(), previous ? previous.ts + 1 : 0)
     };
     if (!setJSON("result", state.result)) return;
@@ -322,6 +331,7 @@
     html += '<span class="rarity">' + esc(fmt(t("result.rarity"), { pct: a.rarity })) + "</span>";
     if (friend) html += '<p class="friend-compare">' + esc(fmt(t(friend === r.animal ? "friend.same" : "friend.compare"), { animal: animalName(friend) })) + "</p>";
     html += '<div class="head-share"><button class="btn" id="btn-share-top">' + esc(t("share.cta")) + "</button></div></div>";
+    if (r.rescored) html += rescoredHtml(r);
     if (lowOtter(r)) html += '<div class="card low-note"><p>' + esc(t("result.lowProfileNote")) + "</p></div>";
 
     var prev = previousEntry(r);
@@ -336,7 +346,7 @@
     html += '<div class="map-frame" id="map-frame">' + window.INFOVORE_MAP.render({
       levels: levels, prev: prevLevels, acted: acted, prevActed: prevActed, labels: labels, values: values, aria: t("map.aria"), uid: "m" + r.ts
     }) + "</div>";
-    html += '<p class="map-shape"><strong>' + esc(t("map.shapeTitle")) + colon() + "</strong>" + esc(a.map_shape[loc]) + "</p>";
+    html += '<p class="map-shape"><strong>' + esc(t(a.personal ? "map.shapeTitleYours" : "map.shapeTitle")) + colon() + "</strong>" + esc(a.map_shape[loc]) + "</p>";
     html += '<div class="mapfoot"><div class="mapfoot-title">' + esc(t("map.footTitle")) + "</div>";
     DIMS.forEach(function (d) {
       var st = S.mapState(levels[d]), isActed = acted.indexOf(d) >= 0;
@@ -359,8 +369,11 @@
     html += '<p class="analysis-line">' + esc(fmt((a.strongest || ANALYSIS.templates.strongest)[loc], { dim: t("dims." + desc[0]), score: r.scores[desc[0]] })) + "</p>";
     html += '<p class="analysis-line">' + esc(fmt(ANALYSIS.templates.weakest[loc], { dim: t("dims." + asc[0]), score: r.scores[asc[0]] })) + "</p>";
     html += '<h3 class="sub">' + esc(t("result.dimsTitle")) + "</h3>";
+    var why = S.scoreBreakdown(r.answers, r.scores, S.versionOf(r));
+    if (whyOpen.ts !== r.ts) whyOpen = { ts: r.ts, dims: {} };
     DIMS.forEach(function (d) {
       html += '<p class="dim-note"><strong>' + esc(t("dims." + d)) + " · " + r.scores[d] + "</strong> " + esc(ANALYSIS[d][S.bandOf(r.scores[d])][loc]) + "</p>";
+      if (why) html += whyHtml(d, why[d]);
     });
     html += "</div>";
 
@@ -430,6 +443,79 @@
     });
     document.getElementById("btn-retake").addEventListener("click", startQuiz);
     document.getElementById("btn-clear").addEventListener("click", clearAll);
+    DIMS.forEach(function (d) {
+      var el = document.getElementById("why-" + d);
+      if (el) el.addEventListener("toggle", function () { whyOpen.dims[d] = el.open; });
+    });
+  }
+
+  /* A saved result re-scored under revised rules: which rules changed, and
+   * what moved for this person (dimensions, and the animal if it changed). */
+  function rescoredHtml(r) {
+    var loc = state.locale, old = r.rescored, revs = S.revisionsAfter(old.v);
+    if (!revs.length) return "";
+    var changes = DIMS.filter(function (d) { return old.scores[d] !== r.scores[d]; }).map(function (d) {
+      return t("dims." + d) + " " + old.scores[d] + " → " + r.scores[d];
+    });
+    if (old.animal !== r.animal) changes.push(fmt(t("result.rescoredAnimal"), { from: animalName(old.animal), to: animalName(r.animal) }));
+    if (!changes.length) return "";
+    return '<div class="card low-note"><p>' + esc(fmt(t("result.rescoredNote"), {
+      notes: revs.map(function (rev) { return fmt(t("result.rescoredRev"), { date: rev.date, note: rev.note[loc] }); }).join(""),
+      changes: changes.join(loc === "zh" ? "；" : "; ")
+    })) + "</p></div>";
+  }
+
+  /* "Where this score comes from": the questions behind one dimension, the
+   * ones that cost points first. Option text is quoted as answered. The
+   * full-marks option is deliberately not named: that would be an answer
+   * key for the next retest. */
+  function whyHtml(d, b) {
+    var loc = state.locale;
+    function q(row) { return QUESTIONS[row.index]; }
+    function opt(row, id) {
+      var hit = null;
+      q(row).options.forEach(function (o) { if (o.id === id) hit = o; });
+      return hit ? hit.text[loc] : "";
+    }
+    function qNo(row) { return fmt(t("analysis.whyQ"), { n: row.index + 1 }); }
+    function nums(rows) { // zh "5、15、27" inside 第…题; en "Q5, Q15, Q27"
+      return rows.slice().sort(function (x, y) { return x.index - y.index; })
+        .map(function (x) { return loc === "zh" ? x.index + 1 : qNo(x); }).join(t("analysis.whyListSep"));
+    }
+    /* every question tied for the biggest drop, never an arbitrary cut */
+    var k = b.lost.length ? b.lost[0].max - b.lost[0].got : 0;
+    var top = b.lost.filter(function (x) { return x.max - x.got === k; });
+    var shown = top.slice().sort(function (x, y) { return x.index - y.index; }).slice(0, 4);
+    var summary = fmt(t("analysis.whySummary"), { n: b.rows.length, got: b.raw, max: b.max }) +
+      (!top.length ? t("analysis.whyAllFull") :
+        fmt(t(top.length === 1 ? "analysis.whyMostOne" : "analysis.whyMost"), {
+          list: nums(shown), k: k,
+          more: top.length > shown.length ? fmt(t("analysis.whyMore"), { n: top.length, rest: top.length - shown.length }) : ""
+        })) +
+      (b.capped ? (loc === "zh" ? "" : " ") + fmt(t("analysis.whyCapped"), { near: b.near }) : "");
+    function row(x) {
+      var h = '<li><span class="why-q"><strong>' + esc(qNo(x)) + "</strong> " + esc(q(x).prompt[loc]) + "</span>" +
+        '<span class="why-a">' + esc(fmt(t("analysis.whyChose"), { opt: opt(x, x.chosen) })) +
+        ' <span class="why-pts">· ' + esc(fmt(t("analysis.whyPoints"), { got: x.got, max: x.max })) + "</span></span>";
+      if (x.got < x.max && x.elsewhere.length) {
+        h += '<span class="why-else">' + esc(fmt(t("analysis.whyElsewhere"), {
+          dims: x.elsewhere.map(function (e) { return t("dims." + e); }).join(t("analysis.whyListSep"))
+        })) + "</span>";
+      }
+      return h + "</li>";
+    }
+    var h = '<details class="why" id="why-' + d + '"' + (whyOpen.dims[d] ? " open" : "") + "><summary>" + esc(summary) + "</summary>";
+    if (b.traded.length) {
+      var tradedTo = [];
+      b.traded.forEach(function (x) { x.tradeoff.forEach(function (e) { if (tradedTo.indexOf(e) < 0) tradedTo.push(e); }); });
+      tradedTo.sort(function (x, y) { return DIMS.indexOf(x) - DIMS.indexOf(y); });
+      h += '<p class="why-note">' + esc(fmt(t(b.traded.length === 1 ? "analysis.whyTradedOne" : "analysis.whyTraded"), {
+        list: nums(b.traded), dims: tradedTo.map(function (e) { return t("dims." + e); }).join(t("analysis.whyListSep"))
+      })) + "</p>";
+    }
+    if (b.lost.length) h += '<h4 class="why-title">' + esc(t("analysis.whyLostTitle")) + '</h4><ol class="why-list">' + b.lost.map(row).join("") + "</ol>";
+    if (b.full.length) h += '<h4 class="why-title">' + esc(t("analysis.whyFullTitle")) + '</h4><ol class="why-list">' + b.full.map(row).join("") + "</ol>";
+    return h + "</details>";
   }
 
   function rerenderKeepingScroll() {
@@ -505,6 +591,12 @@
       : fmt(t("migration.same"), { animal: animalName(m.to) })) + "</p>";
     html += '<p class="note">' + esc(fmt(t("migration.interval"), { days: m.days })) +
       (m.short ? " " + esc(fmt(t("migration.intervalShort"), { period: m.period })) : "") + "</p>";
+    if (m.rules && m.rules.revisions.length) {
+      var revDates = m.rules.revisions.map(function (rev) { return rev.date; });
+      html += '<p class="note">' + esc(m.rules.aligned
+        ? fmt(t("migration.rulesAligned"), { date: revDates[0] })
+        : fmt(t("migration.rulesChanged"), { date: revDates.join(t("analysis.whyListSep")) })) + "</p>";
+    }
     var total = m.actions.length + m.expeditions.length;
     /* what you did comes first, so an unchanged type reads as "here is the ground you covered", not "nothing lit" */
     if (!m.changed) html += "<p>" + esc(t(total ? "migration.sameBodyActive" : "migration.sameBody")) + "</p>";
@@ -867,11 +959,16 @@
         });
         ctx.textAlign = "center";
         ctx.font = "28px -apple-system, 'PingFang SC', sans-serif"; ctx.fillStyle = "#7a6f5f";
-        ctx.fillText(t("migration.cardLegend"), 540, 1150);
-        drawInvite(ctx, m.to);
-        var caption = fmt(t(m.changed ? "share.migCaptionChanged" : "share.migCaptionSame"),
-          { from: ANIMALS[m.from].name[loc], to: ANIMALS[m.to].name[loc], url: siteUrl(m.to) });
-        openSheet(canvas, "infovore-migration-" + m.from + "-" + m.to + ".png", caption, siteUrl(m.to));
+        ctx.fillText(t(m.rules ? (m.rules.aligned ? "migration.cardLegendAligned" : "migration.cardLegendMixed") : "migration.cardLegend"), 540, 1150);
+        // The report may use the earlier rules; the invitation always uses the current result.
+        var inviteUrl = siteUrl(cur.animal);
+        drawInvite(ctx, cur.animal);
+        var captionKey = m.rules ? (m.rules.aligned ? "share.migCaptionAligned" : "share.migCaptionMixed") :
+          (m.changed ? "share.migCaptionChanged" : "share.migCaptionSame");
+        var caption = fmt(t(captionKey), {
+          from: ANIMALS[m.from].name[loc], to: ANIMALS[m.to].name[loc], current: ANIMALS[cur.animal].name[loc], url: inviteUrl
+        });
+        openSheet(canvas, "infovore-migration-" + m.from + "-" + m.to + ".png", caption, inviteUrl);
       });
     });
   }
