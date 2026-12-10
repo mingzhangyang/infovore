@@ -158,14 +158,34 @@ export function runRescoreRegression({ S, data, assert, t0, answers }) {
   assert(hist.length === 2 && hist[1].v === S.VERSION && hist[1].scores.dissent === stored.scores.dissent && !hist[0].v,
     "its history entry is replaced in place; the earlier v1 entry is kept as it was");
   const html = tab.view("result").innerHTML;
-  assert(html.includes(v1.scores.dissent + " → " + stored.scores.dissent) && html.includes(data.SCORING.revisions[0].date), "result page explains the re-score");
-  assert(html.includes("revised between these two tests"), "migration report flags the rules change since the earlier test");
-  assert(html.includes('id="why-dissent"') && !html.includes("Full marks here:"), "breakdown renders for the re-scored result, without an answer key");
+  const esc = t => t.replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  assert(html.includes(v1.scores.dissent + " → " + stored.scores.dissent) && html.includes(esc("(" + data.SCORING.revisions[0].date + ") " + data.SCORING.revisions[0].note.en)),
+    "result page explains the re-score, each revision with its own date");
+  assert(html.includes("To keep the comparison fair, this report scores this test under those rules too"), "migration report compares under the earlier test's rules and says so");
+  /* The full-marks option of a question that cost points must not appear
+   * anywhere on the page (it would be an answer key for the next retest). */
+  const why = S.scoreBreakdown(answers, stored.scores), leaked = [];
+  for (const dim of data.DIMENSIONS) for (const row of why[dim].lost) for (const id of row.best) {
+    if (id === answers[row.index]) continue;
+    const text = data.QUESTIONS[row.index].options.find(o => o.id === id).text.en;
+    if (html.includes(esc(text))) leaked.push("Q" + (row.index + 1) + id);
+  }
+  assert(html.includes('id="why-dissent"') && leaked.length === 0, "breakdown renders without naming any full-marks option" + (leaked.length ? ": " + leaked.join(", ") : ""));
+  const oneTrade = data.DIMENSIONS.filter(d => why[d].traded.length === 1);
+  assert(oneTrade.length === 0 || html.includes(" trades one habit against another"), "a single traded question reads in the singular (" + oneTrade.join() + ")");
   const again = openTab(S, data, storage, clock);
   again.click("btn-resume");
   assert(JSON.parse(values.get("infovore.result")).rescored.scores.dissent === v1.scores.dissent, "re-scoring is idempotent across reloads");
   tab.click("btn-retake");
   for (let i = 0; i < 10; i++) tab.answer(answers[i]);
   const lead = S.joinDims(S.leadingDims(answers.slice(0, 10)), "en");
+  /* reach cap: the visible summary must explain why reach shows 35 */
+  const nearAnswers = data.QUESTIONS.map(q => (q.options.find(o => o.score.near) || q.options.reduce((m, o) => o.score.reach > m.score.reach ? o : m)).id);
+  const nearRes = S.computeResult(nearAnswers);
+  values.set("infovore.result", JSON.stringify({ ...nearRes, answers: nearAnswers, ts: t0 + 2 }));
+  const capTab = openTab(S, data, storage, clock);
+  capTab.click("btn-resume");
+  const summary = capTab.view("result").innerHTML.match(/<details class="why" id="why-reach"[^>]*><summary>([^<]*)<\/summary>/);
+  assert(nearRes.scores.reach === 35 && summary && summary[1].includes("reach is capped at 35"), "capped reach: the summary itself says why the score is 35");
   assert(lead && tab.view("teaser").innerHTML.includes("so far, " + lead + " are tied for brightest"), "Q10 teaser names the dimensions tied for brightest so far (" + lead + ")");
 }

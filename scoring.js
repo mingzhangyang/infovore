@@ -318,8 +318,21 @@
     done = done || {};
     var p = normPeriod(period);
     var days = daysBetween(prev.ts, cur.ts);
+    /* Two tests scored under different rules: compare like with like by
+     * scoring this test's answers under the earlier test's rules. Only when
+     * that's impossible (no answers) does the report mix versions, flagged. */
+    var pv = versionOf(prev), cv = versionOf(cur), basis = cur, rules = null;
+    if (pv !== cv) {
+      var lo = Math.min(pv, cv), hi = Math.max(pv, cv);
+      rules = { aligned: false, revisions: REVISIONS.filter(function (rev) { return rev.version > lo && rev.version <= hi; }) };
+      if (cur.answers && cur.answers.length === QUESTIONS.length) {
+        var then = computeResult(cur.answers, pv);
+        basis = { scores: then.scores, animal: then.animal };
+        rules.aligned = true;
+      }
+    }
     var dims = DIMS.map(function (d) {
-      var b = prev.scores[d], a = cur.scores[d];
+      var b = prev.scores[d], a = basis.scores[d];
       return { dim: d, before: b, after: a, delta: a - b, stateBefore: mapState(b), stateAfter: mapState(a) };
     });
     var rank = { fog: 0, half: 1, lit: 2 };
@@ -335,14 +348,9 @@
       }
     });
     return {
-      changed: prev.animal !== cur.animal, from: prev.animal, to: cur.animal,
+      changed: prev.animal !== basis.animal, from: prev.animal, to: basis.animal,
       days: days, period: p, short: days < p,
-      dims: dims, lit: lit, kept: kept, actions: actions, expeditions: expeditions,
-      /* the two tests were scored under different rule versions */
-      rules: versionOf(prev) === versionOf(cur) ? null : REVISIONS.filter(function (rev) {
-        var lo = Math.min(versionOf(prev), versionOf(cur)), hi = Math.max(versionOf(prev), versionOf(cur));
-        return rev.version > lo && rev.version <= hi;
-      })
+      dims: dims, lit: lit, kept: kept, actions: actions, expeditions: expeditions, rules: rules
     };
   }
 
@@ -417,8 +425,10 @@
     return { generation: generation, read: read, write: write, remove: remove, clear: clear };
   }
 
-  /* Otter is the fallback type. Its own copy describes a balanced map, so
-   * a low profile and an Otter with a lit island each get their own copy. */
+  /* Otter is the fallback type; its own copy describes a balanced map with
+   * nothing lit. A low profile, an all-lit map and an Otter with some lit
+   * islands each get copy whose every claim follows the actual island
+   * states (lit >= 65, half 45-64, fog < 45). */
   function hasPeak(scores) { return DIMS.some(function (d) { return scores[d] >= 65; }); }
   function joinDims(list, loc) {
     var names = list.map(function (d) { return data.UI[loc].dims[d]; });
@@ -428,17 +438,37 @@
   function resultCopy(r) {
     var animal = data.ANIMALS[r.animal];
     if (r.animal !== "otter") return animal;
-    if (isLowProfile(r.scores)) return Object.assign({}, animal, data.LOW_OTTER);
+    if (isLowProfile(r.scores)) return Object.assign({}, animal, data.LOW_OTTER, { personal: true });
     if (!hasPeak(r.scores)) return animal;
-    var peak = sortedDims(r.scores, false).filter(function (d) { return r.scores[d] >= 65; });
-    var fog = sortedDims(r.scores, true)[0];
-    var out = Object.assign({}, animal);
-    Object.keys(data.PEAK_OTTER).forEach(function (k) {
-      out[k] = {};
+    var sc = r.scores, desc = sortedDims(sc, false), low = sortedDims(sc, true)[0];
+    var lit = desc.filter(function (d) { return sc[d] >= 65; });
+    var half = desc.filter(function (d) { return sc[d] >= 45 && sc[d] < 65; });
+    var fog = desc.filter(function (d) { return sc[d] < 45; });
+    function each(pick) {
+      var o = {};
       ["zh", "en"].forEach(function (loc) {
-        out[k][loc] = data.PEAK_OTTER[k][loc]
-          .replace("{peak}", joinDims(peak, loc)).replace("{fog}", joinDims([fog], loc));
+        o[loc] = pick(loc).replace("{peak}", joinDims(lit, loc)).replace("{low}", joinDims([low], loc));
       });
+      return o;
+    }
+    /* personal: the map shape describes this person's map, not the type's */
+    var out = Object.assign({}, animal, { personal: true }), A = data.ALL_LIT_OTTER, P = data.PEAK_OTTER;
+    if (lit.length === DIMS.length) {
+      Object.keys(A).forEach(function (k) { out[k] = each(function (loc) { return A[k][loc]; }); });
+      return out;
+    }
+    var band = sc[low] < 45 ? "fog" : "half";
+    out.tagline = P.tagline;
+    out.verdict = each(function (loc) { return P.verdict[lit.length > 1 ? "many" : "one"][loc]; });
+    out.strengths = each(function (loc) { return P.strengths[loc]; });
+    out.blindspot = each(function (loc) { return P.blindspot[band][loc]; });
+    out.first_step = each(function (loc) { return P.first_step[band][loc]; });
+    out.map_shape = each(function (loc) {
+      var parts = [];
+      [["lit", lit], ["half", half], ["fog", fog]].forEach(function (x) {
+        if (x[1].length) parts.push(P.map[x[0]][loc].replace("{dims}", joinDims(x[1], loc)));
+      });
+      return parts.join(P.map.sep[loc]) + P.map.end[loc];
     });
     return out;
   }

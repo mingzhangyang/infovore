@@ -338,6 +338,8 @@ assert(!/找它的漏洞/.test(ANALYSIS.dissent.mid.zh) && !/find their holes/.t
 /* Same check for the other dimensions: no single option restated as a fact
  * about everyone in the band (1C "swipe past", 25B ordinary people's lives,
  * "broad" in low depth), no absolutes the answers can contradict. */
+assert(["novelty", "dissent"].every(d => !/多数题|most of this dimension/.test(ANALYSIS[d].low.zh + ANALYSIS[d].low.en)),
+  "low copy makes no 'most questions' claim a low band can't guarantee");
 assert(!/本能反应是划走/.test(ANALYSIS.novelty.low.zh) && !/instinct .* is to swipe/.test(ANALYSIS.novelty.low.en), "low novelty copy doesn't restate option 1C");
 assert(!/快、广/.test(ANALYSIS.depth.low.zh) && !/quick, broad/.test(ANALYSIS.depth.low.en), "low depth copy makes no breadth claim");
 assert(!/普通人/.test(ANALYSIS.reach.mid.zh) && !/ordinary people/.test(ANALYSIS.reach.mid.en), "mid reach copy doesn't contradict option 25B");
@@ -358,8 +360,22 @@ const noAnswers = { animal: "fox", scores: whyV1.scores, ts: 6 };
 assert(S.rescore(noAnswers) === noAnswers && S.rescore(null) === null, "a result without answers is left as it was");
 const h2 = S.historyWith([{ animal: "otter", scores: whyV1.scores, ts: 5 }], up);
 assert(h2.length === 1 && h2[0].scores.dissent === 53 && h2[0].v === S.VERSION && !h2[0].answers, "history: same-ts entry replaced, version kept, no answers stored");
-const rep = S.migrationReport({ animal: "ant", scores: whyV1.scores, ts: 1 }, { ...up, ts: 40 * S.DAY }, {}, 30);
-assert(rep.rules && rep.rules.length === 1 && rep.rules[0].version === 2, "migration report flags a rules change between the two tests");
+/* Same answers, old test under v1, new test under v2: a fair report shows
+ * no change at all, rather than counting the rules change as progress. */
+const rep = S.migrationReport({ animal: whyV1.animal, scores: whyV1.scores, ts: 1 }, { ...up, ts: 40 * S.DAY }, {}, 30);
+assert(rep.rules && rep.rules.aligned && rep.rules.revisions.length === 1 && rep.rules.revisions[0].version === 2 &&
+  rep.dims.every(x => x.delta === 0) && !rep.changed && rep.lit.length === 0, "mixed versions: this test is re-scored under the earlier rules, so identical answers show no change");
+const antPrev = { animal: "ant", scores: { breadth: 30, depth: 70, novelty: 40, dissent: 41, reach: 30 }, ts: 1 };
+const antAnswers = QUESTIONS.map((q, i) => [4, 14, 26].includes(i) ? q.options.find(o => o.score.depth > 0 && o.score.dissent === 1).id :
+  (q.options.find(o => o.score.near) || q.options.reduce((m, o) => (o.score.reach + o.score.dissent) < (m.score.reach + m.score.dissent) ? o : m)).id);
+[[1, "a"], [8, "a"], [20, "b"], [28, "b"]].forEach(([i, id]) => antAnswers[i] = id); // some dissent, little reach: v1 dissent 35
+const antV1 = computeResult(antAnswers, 1), antV2 = computeResult(antAnswers);
+if (antV1.animal === "ant" && antV2.animal !== "ant") {
+  const antRep = S.migrationReport({ ...antPrev, scores: antV1.scores }, { ...antV2, answers: antAnswers, ts: 40 * S.DAY }, {}, 30);
+  assert(!antRep.changed && antRep.to === "ant", "an Ant who only gained from the rules is not reported as migrating (" + antV2.animal + " under v2)");
+} else assert(false, "fixture: answers that are Ant under v1 but not under v2 (" + antV1.animal + "/" + antV2.animal + ")");
+const noAns = S.migrationReport({ animal: whyV1.animal, scores: whyV1.scores, ts: 1 }, { animal: up.animal, scores: up.scores, v: 2, ts: 40 * S.DAY }, {}, 30);
+assert(noAns.rules && !noAns.rules.aligned && noAns.dims.find(x => x.dim === "dissent").delta === 18, "without answers the report can't align; it compares as stored and is flagged");
 assert(S.migrationReport({ ...up, ts: 1 }, { ...up, ts: 40 * S.DAY }, {}, 30).rules === null, "no flag when both tests used the same rules");
 /* Same 2000 profiles, both rule versions: who changes animal. */
 const shift = {};
@@ -373,12 +389,29 @@ assert(Object.keys(shift).every(k => /→fox$|^ant→/.test(k)), "v2 can only mo
 console.log("  v1→v2 animal changes:", JSON.stringify(shift));
 
 console.log("copy that must match the scores:");
+const otterCopy = scores => S.resultCopy({ animal: "otter", scores });
 const peakCopy = S.resultCopy(whyRes);
-assert(peakCopy.verdict.zh.includes("深度") && peakCopy.verdict.en.includes("Depth") && !/\{peak\}|\{fog\}/.test(JSON.stringify(peakCopy)) &&
-  peakCopy.blindspot.zh.startsWith("新奇耐受") && peakCopy.rarity === ANIMALS.otter.rarity, "Otter with a lit island names it; blind spot is its foggiest dimension");
+assert(peakCopy.verdict.zh.startsWith("你身上已经有一处真正亮起来了：深度。") && peakCopy.verdict.en.startsWith("One part of you is already genuinely lit: Depth.") &&
+  !/\{\w+\}/.test(JSON.stringify(peakCopy)) && peakCopy.rarity === ANIMALS.otter.rarity, "Otter with one lit island names it, singular");
+assert(peakCopy.blindspot.zh.startsWith("新奇耐受。这是你地图上雾最浓的一处") && peakCopy.first_step.zh.startsWith("从雾最浓的新奇耐受开始"), "fog wording when the weakest is below 45 (novelty 31)");
 assert(!/没有一座你自己的山|五维均衡/.test(peakCopy.verdict.zh + peakCopy.strengths.zh), "Otter with a lit island isn't told it has no mountain");
-const twoPeaks = S.resultCopy({ animal: "otter", scores: { breadth: 50, depth: 70, novelty: 40, dissent: 66, reach: 50 } });
-assert(twoPeaks.verdict.zh.includes("深度、异见耐受") && twoPeaks.verdict.en.includes("Depth and Dissent tolerance"), "two lit islands listed, brightest first");
+assert(peakCopy.map_shape.zh === "深度已经点亮，异见耐受半亮，广度、远望、新奇耐受还在雾里——还没连成哪一种动物的典型形状。" &&
+  peakCopy.map_shape.en === "Depth lit; Dissent tolerance half-lit; Breadth, Reach and Novelty tolerance still in fog — not yet any one animal's typical shape.",
+  "map shape lists each island's real state (" + peakCopy.map_shape.zh + ")");
+const twoPeaks = otterCopy({ breadth: 50, depth: 70, novelty: 40, dissent: 66, reach: 50 });
+assert(twoPeaks.verdict.zh.startsWith("你身上已经有几处真正亮起来了：深度、异见耐受。") && twoPeaks.verdict.en.startsWith("Parts of you are already genuinely lit: Depth and Dissent tolerance."), "two lit islands: plural wording, brightest first");
+const halfLow = otterCopy({ breadth: 66, depth: 50, novelty: 50, dissent: 50, reach: 50 });
+assert(!/雾/.test(halfLow.blindspot.zh + halfLow.first_step.zh + halfLow.map_shape.zh) && !/fog/i.test(halfLow.blindspot.en + halfLow.first_step.en + halfLow.map_shape.en) &&
+  halfLow.blindspot.zh.startsWith("深度。这是你地图上最暗的一处，还只是半亮"), "no fog anywhere: the weakest is called dimmest, never foggiest");
+const allLit = { breadth: 65, depth: 66, novelty: 69, dissent: 88, reach: 68 };
+assert(S.assignAnimal(allLit) === "otter", "fixture: an all-lit profile can be an Otter");
+const allLitCopy = otterCopy(allLit);
+assert(allLitCopy.verdict.zh.startsWith("五座岛都已经点亮了") && allLitCopy.blindspot.zh.startsWith("广度。五座岛里它最暗，虽然也已点亮") &&
+  !/雾最浓|其余的还没跟上/.test(JSON.stringify(allLitCopy)) && S.actionListFor(allLit, {}, 0).keep, "all five lit: its own copy, and its first step's keep list is real");
+assert(peakCopy.personal && allLitCopy.personal && S.resultCopy(fallback).personal && !S.resultCopy({ animal: "owl", scores: whyRes.scores }).personal &&
+  !otterCopy({ breadth: 55, depth: 55, novelty: 55, dissent: 55, reach: 55 }).personal && UI.zh.map.shapeTitleYours && UI.en.map.shapeTitleYours,
+  "variant copy that describes the person's own map is labelled as theirs, not as the type's typical map");
+assert(!/本周探险就是为它挑的|was picked for it/.test(JSON.stringify(require("./data.js").PEAK_OTTER)), "Otter first step doesn't claim the expedition was picked for that dimension");
 assert(!/远方/.test(ANIMALS.whale.blindspot.zh) && !/faraway/.test(ANIMALS.whale.blindspot.en), "whale blind spot doesn't contradict its reach ≥ 60 rule");
 assert(!/94%/.test(JSON.stringify(ANIMALS.frog_scholar)), "no unlabelled percentile in Frog Scholar copy");
 assert(!UI.zh.quiz.teaser10.includes("远望") && UI.zh.quiz.teaser10.includes("{dims}") && UI.en.quiz.teaser10.includes("{dims}") && UI.zh.quiz.teaser10None && UI.en.quiz.teaser10None && UI.zh.quiz.teaser10Tie.includes("{dims}") && UI.en.quiz.teaser10Tie.includes("{dims}"),

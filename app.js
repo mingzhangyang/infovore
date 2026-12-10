@@ -89,7 +89,8 @@
   function syncLatestResult() {
     if (!ensureGeneration()) return false;
     if (state.view === "quiz" || state.view === "teaser") return true;
-    var latest = S.rescore(getJSON("result", state.result));
+    var stored = getJSON("result", state.result), latest = S.rescore(stored);
+    if (latest !== stored) records.write(generation, "result", latest);
     if ((latest && latest.ts) === (state.result && state.result.ts)) return true;
     state.result = latest;
     lastMap = null; lastWeek = null;
@@ -266,7 +267,7 @@
     if (!ensureGeneration()) return;
     var r = computeResult(state.answers);
     store.history = getJSON("history", store.history);
-    var latest = getJSON("result", state.result);
+    var latest = S.rescore(getJSON("result", state.result));
     if (latest) store.history = S.historyWith(store.history, latest);
     var previous = store.history[store.history.length - 1];
     state.result = {
@@ -345,7 +346,7 @@
     html += '<div class="map-frame" id="map-frame">' + window.INFOVORE_MAP.render({
       levels: levels, prev: prevLevels, acted: acted, prevActed: prevActed, labels: labels, values: values, aria: t("map.aria"), uid: "m" + r.ts
     }) + "</div>";
-    html += '<p class="map-shape"><strong>' + esc(t("map.shapeTitle")) + colon() + "</strong>" + esc(a.map_shape[loc]) + "</p>";
+    html += '<p class="map-shape"><strong>' + esc(t(a.personal ? "map.shapeTitleYours" : "map.shapeTitle")) + colon() + "</strong>" + esc(a.map_shape[loc]) + "</p>";
     html += '<div class="mapfoot"><div class="mapfoot-title">' + esc(t("map.footTitle")) + "</div>";
     DIMS.forEach(function (d) {
       var st = S.mapState(levels[d]), isActed = acted.indexOf(d) >= 0;
@@ -459,8 +460,7 @@
     if (old.animal !== r.animal) changes.push(fmt(t("result.rescoredAnimal"), { from: animalName(old.animal), to: animalName(r.animal) }));
     if (!changes.length) return "";
     return '<div class="card low-note"><p>' + esc(fmt(t("result.rescoredNote"), {
-      date: revs[revs.length - 1].date,
-      note: revs.map(function (rev) { return rev.note[loc]; }).join(" "),
+      notes: revs.map(function (rev) { return fmt(t("result.rescoredRev"), { date: rev.date, note: rev.note[loc] }); }).join(""),
       changes: changes.join(loc === "zh" ? "；" : "; ")
     })) + "</p></div>";
   }
@@ -491,7 +491,8 @@
         fmt(t(top.length === 1 ? "analysis.whyMostOne" : "analysis.whyMost"), {
           list: nums(shown), k: k,
           more: top.length > shown.length ? fmt(t("analysis.whyMore"), { n: top.length, rest: top.length - shown.length }) : ""
-        }));
+        })) +
+      (b.capped ? (loc === "zh" ? "" : " ") + fmt(t("analysis.whyCapped"), { near: b.near }) : "");
     function row(x) {
       var h = '<li><span class="why-q"><strong>' + esc(qNo(x)) + "</strong> " + esc(q(x).prompt[loc]) + "</span>" +
         '<span class="why-a">' + esc(fmt(t("analysis.whyChose"), { opt: opt(x, x.chosen) })) +
@@ -508,11 +509,10 @@
       var tradedTo = [];
       b.traded.forEach(function (x) { x.tradeoff.forEach(function (e) { if (tradedTo.indexOf(e) < 0) tradedTo.push(e); }); });
       tradedTo.sort(function (x, y) { return DIMS.indexOf(x) - DIMS.indexOf(y); });
-      h += '<p class="why-note">' + esc(fmt(t("analysis.whyTraded"), {
+      h += '<p class="why-note">' + esc(fmt(t(b.traded.length === 1 ? "analysis.whyTradedOne" : "analysis.whyTraded"), {
         list: nums(b.traded), dims: tradedTo.map(function (e) { return t("dims." + e); }).join(t("analysis.whyListSep"))
       })) + "</p>";
     }
-    if (b.capped) h += '<p class="why-note">' + esc(fmt(t("analysis.whyCapped"), { near: b.near })) + "</p>";
     if (b.lost.length) h += '<h4 class="why-title">' + esc(t("analysis.whyLostTitle")) + '</h4><ol class="why-list">' + b.lost.map(row).join("") + "</ol>";
     if (b.full.length) h += '<h4 class="why-title">' + esc(t("analysis.whyFullTitle")) + '</h4><ol class="why-list">' + b.full.map(row).join("") + "</ol>";
     return h + "</details>";
@@ -591,7 +591,12 @@
       : fmt(t("migration.same"), { animal: animalName(m.to) })) + "</p>";
     html += '<p class="note">' + esc(fmt(t("migration.interval"), { days: m.days })) +
       (m.short ? " " + esc(fmt(t("migration.intervalShort"), { period: m.period })) : "") + "</p>";
-    if (m.rules && m.rules.length) html += '<p class="note">' + esc(fmt(t("migration.rulesChanged"), { date: m.rules[m.rules.length - 1].date })) + "</p>";
+    if (m.rules && m.rules.revisions.length) {
+      var revDates = m.rules.revisions.map(function (rev) { return rev.date; });
+      html += '<p class="note">' + esc(m.rules.aligned
+        ? fmt(t("migration.rulesAligned"), { date: revDates[0] })
+        : fmt(t("migration.rulesChanged"), { date: revDates.join(t("analysis.whyListSep")) })) + "</p>";
+    }
     var total = m.actions.length + m.expeditions.length;
     /* what you did comes first, so an unchanged type reads as "here is the ground you covered", not "nothing lit" */
     if (!m.changed) html += "<p>" + esc(t(total ? "migration.sameBodyActive" : "migration.sameBody")) + "</p>";
@@ -954,7 +959,7 @@
         });
         ctx.textAlign = "center";
         ctx.font = "28px -apple-system, 'PingFang SC', sans-serif"; ctx.fillStyle = "#7a6f5f";
-        ctx.fillText(t("migration.cardLegend"), 540, 1150);
+        ctx.fillText(t(m.rules && m.rules.aligned ? "migration.cardLegendAligned" : "migration.cardLegend"), 540, 1150);
         drawInvite(ctx, m.to);
         var caption = fmt(t(m.changed ? "share.migCaptionChanged" : "share.migCaptionSame"),
           { from: ANIMALS[m.from].name[loc], to: ANIMALS[m.to].name[loc], url: siteUrl(m.to) });

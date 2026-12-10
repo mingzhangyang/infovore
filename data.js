@@ -37,7 +37,8 @@
       "result": {
         "youAre": "你的信息动物是",
         "rarity": "示意稀有度 {pct}%（占位数字，待真实数据校准）",
-        "rescoredNote": "计分规则于 {date} 修订：{note}这次结果已按新规则重算：{changes}。",
+        "rescoredNote": "计分规则修订过：{notes}这次结果已按新规则重算：{changes}。",
+        "rescoredRev": "（{date}）{note}",
         "rescoredAnimal": "类型由{from}变为{to}",
         "lowProfileNote": "说明：水獭是此处的暂时归类。测量时五维平均不到 45 分，没有岛屿完全点亮；先从行动单里最弱的一维开始。",
         "verdictTitle": "判词",
@@ -63,6 +64,7 @@
         "actedMark": "本轮已点亮",
         "aria": "认知地图：五座岛分别代表五个维度，越亮代表分数越高",
         "shapeTitle": "这一型地图的典型形状",
+        "shapeTitleYours": "你这张地图的形状",
         "lit": "已点亮",
         "half": "半亮 · 雾薄",
         "fog": "全雾",
@@ -140,6 +142,8 @@
         "sameBodyActive": "类型没变，不代表这段时间什么都没发生。先看看你走过的路。",
         "interval": "两次测量间隔 {days} 天。",
         "rulesChanged": "两次测量之间计分规则修订过（{date}），上一次的分数按旧规则计，前后差别里有一部分来自规则，不全是你的变化。",
+        "rulesAligned": "上一次测量用的是 {date} 修订前的计分规则。为了前后可比，这份报告把这一次也按旧规则算了一遍；页面其余部分用的是新规则。",
+        "cardLegendAligned": "浅色：上一次　深色：这一次（同一版计分规则）",
         "intervalShort": "间隔短于建议的 {period} 天，变化里有一部分可能来自答题时的状态，看个大概就好。",
         "dimsTitle": "五维前后",
         "litTitle": "点亮了什么",
@@ -167,13 +171,14 @@
         "whyAllFull": "；每道都拿满了。",
         "whyListSep": "、",
         "whyTraded": "其中第 {list} 题是两种习惯二选一：你选的那一项算进了{dims}，这一维就少了分。",
+        "whyTradedOne": "其中第 {list} 题是两种习惯二选一：你选的那一项算进了{dims}，这一维就少了分。",
         "whyLostTitle": "拉低这一维的题",
         "whyFullTitle": "这一维拿满分的题",
         "whyQ": "第 {n} 题",
         "whyChose": "你选：{opt}",
         "whyPoints": "这一维 {got} / {max}",
         "whyElsewhere": "你的选择算进了：{dims}",
-        "whyCapped": "另外：你有 {near} 道题选了本地、身边一类的选项，按计分规则，远望最高记 35 分。"
+        "whyCapped": "另外，你有 {near} 道题选了本地、身边一类的选项，按计分规则，远望最高记 35 分。"
       },
       "share": {
         "blindspotLabel": "盲区",
@@ -236,7 +241,8 @@
       "result": {
         "youAre": "Your information animal is",
         "rarity": "Illustrative rarity {pct}% (placeholder until calibrated with real data)",
-        "rescoredNote": "The scoring rules were revised on {date}: {note} This result has been re-scored under the new rules: {changes}.",
+        "rescoredNote": "The scoring rules have been revised: {notes}This result has been re-scored under the new rules: {changes}.",
+        "rescoredRev": "({date}) {note} ",
         "rescoredAnimal": "type changed from {from} to {to}",
         "lowProfileNote": "Note: Otter is a provisional classification here. At assessment your average was under 45 and no island was fully lit; start with the weakest dimension in your action list.",
         "verdictTitle": "The verdict",
@@ -262,6 +268,7 @@
         "actedMark": "brightened this round",
         "aria": "Cognitive map: five islands, one per dimension; the brighter the island, the higher the score",
         "shapeTitle": "This type's typical map",
+        "shapeTitleYours": "Your map's shape",
         "lit": "Lit",
         "half": "Half-lit · thin fog",
         "fog": "Full fog",
@@ -339,6 +346,8 @@
         "sameBodyActive": "Same type doesn't mean nothing happened. Start with where you've been.",
         "interval": "{days} days between the two tests.",
         "rulesChanged": "The scoring rules were revised between these two tests ({date}). Your earlier scores used the old rules, so part of the difference comes from the rules, not from you.",
+        "rulesAligned": "Your earlier test was scored under the rules from before the {date} revision. To keep the comparison fair, this report scores this test under those rules too; the rest of the page uses the new rules.",
+        "cardLegendAligned": "Light: last time    Dark: this time (same scoring rules)",
         "intervalShort": "That's shorter than the suggested {period} days, so some of the change may just be how you felt while answering — read it loosely.",
         "dimsTitle": "Five dimensions, before and after",
         "litTitle": "What you lit up",
@@ -365,7 +374,8 @@
         "whyMore": " and {rest} more",
         "whyAllFull": "; full marks on every one.",
         "whyListSep": ", ",
-        "whyTraded": "{list} trade one habit against another: the option you picked counted toward {dims} instead, so it scored less here.",
+        "whyTraded": "{list} trade one habit against another: the options you picked counted toward {dims} instead, so they scored less here.",
+        "whyTradedOne": "{list} trades one habit against another: the option you picked counted toward {dims} instead, so it scored less here.",
         "whyLostTitle": "What pulled it down",
         "whyFullTitle": "Full marks here",
         "whyQ": "Q{n}",
@@ -2920,8 +2930,8 @@
       "en": "You don't reject new things: sometimes you go straight in, sometimes you need something familiar to hold on to first. Your curiosity often needs a bridge."
     },
     "low": {
-      "zh": "陌生的东西，多数时候你会先绕开：这一维的多数题里，你没有选「先凑过去看看」的那一项。这不是封闭，是大脑在省电——但省电省久了，世界就只剩你家门口那一小圈。",
-      "en": "With the unfamiliar, you mostly steer around it first: in most of this dimension's questions, you didn't pick the option that goes over to take a look. That's not closed-mindedness — it's your brain saving energy. But save energy long enough, and the world shrinks to your own doorstep."
+      "zh": "你的答案里，往陌生东西那边凑的时候不多。这不是封闭，是大脑在省电——但省电省久了，世界就只剩你家门口那一小圈。",
+      "en": "Your answers don't often lean toward the unfamiliar. That's not closed-mindedness — it's your brain saving energy. But save energy long enough, and the world shrinks to your own doorstep."
     },
     "keep": {
       "zh": "新奇是你的燃料，记得留一点给「旧东西的新看法」。",
@@ -2938,8 +2948,8 @@
       "en": "You can read dissenting voices, and sometimes take them in — but it isn't a habit yet: in some situations you let the other side in, in others you don't. Your ears are open, the door only half so."
     },
     "low": {
-      "zh": "反对的声音你也许读得到，却很少走进你的判断：这一维的多数题里，你没有选「让另一边进来」的那一项。未必是在保护心情——也可能你更信自己查证过的东西。但茧最厚的地方，往往就是这里。",
-      "en": "Opposing voices may reach you, but they rarely make it into your judgement: in most of this dimension's questions, you didn't pick the option that lets the other side in. It may not be about protecting your mood — you may simply trust what you've checked yourself more. But the thickest part of the bubble is usually right here."
+      "zh": "你的答案里，让另一边进来的时候不多：反对的声音也许读得到，却很少走进你的判断。未必是在保护心情——也可能你更信自己查证过的东西。但茧最厚的地方，往往就是这里。",
+      "en": "Your answers don't often let the other side in: opposing voices may reach you, but they rarely make it into your judgement. It may not be about protecting your mood — you may simply trust what you've checked yourself more. But the thickest part of the bubble is usually right here."
     },
     "keep": {
       "zh": "听得进反对意见的人，最容易被「什么都懂一点」绊住——定期为一个立场站一次队。",
@@ -2998,16 +3008,41 @@
     ]
   };
 
-  /* An Otter with at least one lit island (and not the low profile): the
-   * fallback type, not a balanced one. {peak} = lit dimensions, {fog} =
-   * the weakest dimension, filled in by scoring.resultCopy. */
+  /* Otter is the fallback type, so its own copy (balanced, nothing lit)
+   * rarely fits. scoring.resultCopy picks: LOW_OTTER for a low profile,
+   * ALL_LIT_OTTER when all five islands are lit, otherwise PEAK_OTTER,
+   * whose wording follows the real island states: {peak} = lit dimensions,
+   * {low} = the weakest, called fog only when it is below 45. */
   var PEAK_OTTER = {
     tagline: { zh: "你已经有了一座自己的山。", en: "You already have a mountain of your own." },
-    map_shape: { zh: "{peak}已经点亮，其余几座岛有半亮也有雾，还没连成哪一种动物的典型形状。", en: "{peak} already lit; the other islands range from half-lit to fog and haven't settled into any one animal's typical shape." },
-    verdict: { zh: "你身上已经有一处真正亮起来了：{peak}。其余几维有亮有暗，还没长成哪一种动物的典型形状，所以先归在水獭——好奇心有了落脚点，往哪儿长还没定。", en: "One part of you is already genuinely lit: {peak}. The other dimensions are uneven and haven't grown into any one animal's typical shape, so you're filed under Otter for now — your curiosity has a foothold; where it grows next is still open." },
+    verdict: {
+      one: { zh: "你身上已经有一处真正亮起来了：{peak}。其余的还没跟上，你的地图还没长成哪一种动物的典型形状，所以先归在水獭——好奇心有了落脚点，往哪儿长还没定。", en: "One part of you is already genuinely lit: {peak}. The rest haven't caught up, so your map hasn't grown into any one animal's typical shape and you're filed under Otter for now — your curiosity has a foothold; where it grows next is still open." },
+      many: { zh: "你身上已经有几处真正亮起来了：{peak}。其余的还没跟上，你的地图还没长成哪一种动物的典型形状，所以先归在水獭——好奇心有了落脚点，往哪儿长还没定。", en: "Parts of you are already genuinely lit: {peak}. The rest haven't caught up, so your map hasn't grown into any one animal's typical shape and you're filed under Otter for now — your curiosity has a foothold; where it grows next is still open." }
+    },
     strengths: { zh: "{peak}已经点亮：这是你的高地，也是你往别处走的桥", en: "{peak} already lit: your high ground, and your bridge to the rest of the map" },
-    blindspot: { zh: "{fog}。这是你地图上雾最浓的一处——有了高地的人，最容易一直待在高地上，让这一块留在雾里。", en: "{fog}. It's the foggiest part of your map — people with high ground find it easiest to stay up there and leave this part in fog." },
-    first_step: { zh: "从雾最浓的{fog}开始：本周探险就是为它挑的。一次就够，不必把每座岛同时点亮。", en: "Start where the fog is thickest, {fog}: this week's expedition was picked for it. Once is enough; you don't have to light every island at once." }
+    map: {
+      lit: { zh: "{dims}已经点亮", en: "{dims} lit" },
+      half: { zh: "{dims}半亮", en: "{dims} half-lit" },
+      fog: { zh: "{dims}还在雾里", en: "{dims} still in fog" },
+      sep: { zh: "，", en: "; " },
+      end: { zh: "——还没连成哪一种动物的典型形状。", en: " — not yet any one animal's typical shape." }
+    },
+    blindspot: {
+      fog: { zh: "{low}。这是你地图上雾最浓的一处——有了高地的人，最容易一直待在高地上，让这一块留在雾里。", en: "{low}. It's the foggiest part of your map — people with high ground find it easiest to stay up there and leave this part in fog." },
+      half: { zh: "{low}。这是你地图上最暗的一处，还只是半亮——有了高地的人，最容易一直待在高地上，让这一块停在半亮。", en: "{low}. It's the dimmest part of your map, only half-lit — people with high ground find it easiest to stay up there and leave this part half in shadow." }
+    },
+    first_step: {
+      fog: { zh: "从雾最浓的{low}开始：一次小行动就够，不必把每座岛同时点亮。", en: "Start where the fog is thickest, {low}: one small action is enough; you don't have to light every island at once." },
+      half: { zh: "从最暗的{low}开始：一次小行动就够，不必同时照顾每座岛。", en: "Start with the dimmest, {low}: one small action is enough; you don't have to tend every island at once." }
+    }
+  };
+  var ALL_LIT_OTTER = {
+    tagline: { zh: "五座岛都亮着。", en: "All five islands are lit." },
+    verdict: { zh: "五座岛都已经点亮了。你没长成哪一种动物的典型形状，不是因为缺了什么，是因为哪一处都不短——水獭在这里的意思是「样样都亮」。", en: "All five islands are already lit. You haven't grown into any one animal's typical shape, not because something is missing but because nothing is short — here, Otter means \"lit everywhere\"." },
+    strengths: { zh: "五维都在点亮线以上：哪一处都可以是你往外走的桥", en: "all five dimensions above the line: any of them can be your bridge outward" },
+    blindspot: { zh: "{low}。五座岛里它最暗，虽然也已点亮——哪儿都亮的人，最容易停在「哪儿都还行」。", en: "{low}. The dimmest of your five, though lit too — people lit everywhere find it easiest to stop at \"good enough\" everywhere." },
+    map_shape: { zh: "五座岛全部点亮，没有雾。", en: "All five islands lit; no fog." },
+    first_step: { zh: "地图上已经没有雾：本周行动单是用来守住这片亮的，挑一条做完就好。", en: "There's no fog left on your map: this week's action list is for keeping it bright — finish any one item." }
   };
 
   var LOW_OTTER = {
@@ -3019,6 +3054,6 @@
     strongest: { zh: "你的{dim}相对较高（{score} 分）。这可以成为进一步探索的起点。", en: "Your {dim} is relatively higher ({score}). This can be a starting point for further exploration." }
   };
   return { UI: UI, QUESTIONS: QUESTIONS, ANIMALS: ANIMALS, ANALYSIS: ANALYSIS, LOW_OTTER: LOW_OTTER,
-           PEAK_OTTER: PEAK_OTTER, SCORING: SCORING,
+           PEAK_OTTER: PEAK_OTTER, ALL_LIT_OTTER: ALL_LIT_OTTER, SCORING: SCORING,
            DIMENSIONS: ["breadth", "depth", "novelty", "dissent", "reach"] };
 });
