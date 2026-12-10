@@ -959,11 +959,16 @@
         });
         ctx.textAlign = "center";
         ctx.font = "28px -apple-system, 'PingFang SC', sans-serif"; ctx.fillStyle = "#7a6f5f";
-        ctx.fillText(t(m.rules && m.rules.aligned ? "migration.cardLegendAligned" : "migration.cardLegend"), 540, 1150);
-        drawInvite(ctx, m.to);
-        var caption = fmt(t(m.changed ? "share.migCaptionChanged" : "share.migCaptionSame"),
-          { from: ANIMALS[m.from].name[loc], to: ANIMALS[m.to].name[loc], url: siteUrl(m.to) });
-        openSheet(canvas, "infovore-migration-" + m.from + "-" + m.to + ".png", caption, siteUrl(m.to));
+        ctx.fillText(t(m.rules ? (m.rules.aligned ? "migration.cardLegendAligned" : "migration.cardLegendMixed") : "migration.cardLegend"), 540, 1150);
+        // The report may use the earlier rules; the invitation always uses the current result.
+        var inviteUrl = siteUrl(cur.animal);
+        drawInvite(ctx, cur.animal);
+        var captionKey = m.rules ? (m.rules.aligned ? "share.migCaptionAligned" : "share.migCaptionMixed") :
+          (m.changed ? "share.migCaptionChanged" : "share.migCaptionSame");
+        var caption = fmt(t(captionKey), {
+          from: ANIMALS[m.from].name[loc], to: ANIMALS[m.to].name[loc], current: ANIMALS[cur.animal].name[loc], url: inviteUrl
+        });
+        openSheet(canvas, "infovore-migration-" + m.from + "-" + m.to + ".png", caption, inviteUrl);
       });
     });
   }

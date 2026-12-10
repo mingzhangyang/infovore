@@ -432,9 +432,10 @@ for (const loc of ["zh", "en"]) {
   assert(["cta","sheetTitle","hint","hintInApp","save","close","cardInvite","migCaptionChanged","migCaptionSame"].every(k => sh[k]) &&
     ["intro","ask","compare","same"].every(k => fr[k]) && sh.caption.includes("{url}"), "share & friend copy complete in " + loc);
 }
-const { runAppRegressions, runRescoreRegression } = await import("./test-app.mjs");
+const { runAppRegressions, runRescoreRegression, runMapAndShareRegression } = await import("./test-app.mjs");
 runAppRegressions({ S, data: require("./data.js"), assert, fallback, fallbackAnswers, t0 });
 runRescoreRegression({ S, data: require("./data.js"), assert, t0, answers: whyAnswers });
+runMapAndShareRegression({ S, data: require("./data.js"), assert, t0, antAnswers });
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

@@ -189,3 +189,64 @@ export function runRescoreRegression({ S, data, assert, t0, answers }) {
   assert(nearRes.scores.reach === 35 && summary && summary[1].includes("reach is capped at 35"), "capped reach: the summary itself says why the score is 35");
   assert(lead && tab.view("teaser").innerHTML.includes("so far, " + lead + " are tied for brightest"), "Q10 teaser names the dimensions tied for brightest so far (" + lead + ")");
 }
+
+/* Keep assessment copy separate from action-brightened levels, and exercise
+ * the actual migration-card function with the mixed-version Ant fixture. */
+export function runMapAndShareRegression({ S, data, assert, t0, antAnswers }) {
+  const values = new Map(), clock = { now: t0 + S.DAY };
+  const storage = { getItem: k => values.get(k) ?? null, setItem: (k,v) => values.set(k,v), removeItem: k => values.delete(k) };
+  const scores = { breadth: 55, depth: 69, novelty: 55, dissent: 55, reach: 36 };
+  const result = { animal: S.assignAnimal(scores), scores, v: S.VERSION, ts: t0 };
+  assert(result.animal === "otter" && S.resultCopy(result).personal, "fixture: personal Otter map with reach 36");
+  values.set("infovore.result", JSON.stringify(result));
+  const tab = openTab(S, data, storage, clock);
+  tab.click("btn-resume");
+  const shape = () => tab.view("result").innerHTML.match(/<p class="map-shape">.*?<\/p>/)[0];
+  for (const loc of ["zh", "en"]) {
+    tab.click("lang-" + loc);
+    const reachRow = () => tab.view("result").innerHTML.match(/<div class="mapfoot-row state-[^"]+">.*?<\/div>/g)
+      .find(row => row.includes("<small>" + data.UI[loc].dims.reach + "</small>"));
+    const initial = shape(), action = tab.actions().find(n => n.getAttribute("data-item").startsWith("a:reach:"));
+    assert(initial.includes(loc === "zh" ? "测评时" : "at assessment") && reachRow().includes("state-fog"), "map labels the assessment baseline in " + loc);
+    assert(!!action, "fixture has a Reach action in " + loc);
+    if (!action) continue;
+    const id = action.getAttribute("data-item");
+    action.checked = true; action.handlers.change();
+    assert(shape() === initial && reachRow().includes("state-half") && reachRow().includes('class="dim-val">36'), "completion brightens reach but preserves labelled assessment copy and score in " + loc);
+    const undo = tab.actions().find(n => n.getAttribute("data-item") === id);
+    undo.checked = false; undo.handlers.change();
+    assert(shape() === initial && reachRow().includes("state-fog"), "undo restores fog without changing assessment copy in " + loc);
+  }
+
+  const old = { ...S.computeResult(antAnswers, 1), ts: t0 - 40 * S.DAY };
+  const current = { ...S.computeResult(antAnswers), answers: antAnswers, ts: t0 };
+  const aligned = S.migrationReport(old, current, {}, 30);
+  assert(aligned.rules.aligned && !aligned.changed && aligned.to === "ant" && current.animal !== aligned.to, "fixture: current animal differs from aligned comparison");
+  const mixed = S.migrationReport(old, { ...current, answers: undefined }, {}, 30);
+  const same = S.migrationReport({ ...current, ts: old.ts }, current, {}, 30);
+  const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
+  const cardCode = section("  var SITE =", "  function captionText(") + section("  function drawInvite(", "  /* ---------- language toggle");
+  for (const loc of ["zh", "en"]) {
+    for (const [report, captionKey, legendKey] of [[aligned, "migCaptionAligned", "cardLegendAligned"], [mixed, "migCaptionMixed", "cardLegendMixed"], [same, "migCaptionSame", "cardLegend"]]) {
+      const qrKeys = [], artKeys = [], text = [];
+      let shared;
+      const ctx = { fillRect() {}, strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, save() {}, restore() {}, arc() {}, fill() {}, fillText(value) { text.push(value); } };
+      const fmt = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+      const t = key => key.split(".").reduce((o, k) => o[k], data.UI[loc]);
+      const site = "https://infovore.orangely.xyz/";
+      vm.runInNewContext(cardCode + "\nshareMigration(current, report);", {
+        current, report, state: { locale: loc }, ANIMALS: data.ANIMALS, t, fmt,
+        window: { INFOVORE_QR: { site, codes: new Proxy({}, { get(_, key) { qrKeys.push(key); return ["1"]; } }) } },
+        document: { createElement: () => ({ getContext: () => ctx }) },
+        loadArt(key, cb) { artKeys.push(key); cb(null); },
+        openSheet(canvas, filename, caption, url) { shared = { caption, url }; }
+      });
+      const url = site + "?from=" + current.animal;
+      assert(shared && shared.url === url && shared.caption === fmt(data.UI[loc].share[captionKey], {
+        from: data.ANIMALS[report.from].name[loc], to: data.ANIMALS[report.to].name[loc], current: data.ANIMALS[current.animal].name[loc], url
+      }) && qrKeys.join() === current.animal, "migration invitation QR and share URL use current animal; standalone caption uses correct basis (" + loc + ", " + captionKey + ")");
+      assert(artKeys.join() === [report.from, report.to].join() && text.includes(data.UI[loc].migration[legendKey]), "migration card keeps comparison animals and states scoring basis (" + loc + ", " + legendKey + ")");
+    }
+  }
+}
+
