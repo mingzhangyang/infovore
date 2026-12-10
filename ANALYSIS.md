@@ -61,15 +61,18 @@ Tone: interpretations describe what is, without labeling the person; every actio
 
 ### 异见耐受 dissent
 
+> **2026-12-10 修订 / Revision：** 中、低两档改写。旧文案「看是为了找漏洞」「基本不看，或者看了就关」其实是第 2 题 B、C 两个选项的原话，而分数来自 10 道题——邀请测试里有人选了 2A（读完、想想它哪里有道理），却被告知「基本不看」。新文案只说这一维的整体情形，具体是哪几道题拉低了分数，由结果页每一维下的「这个分数从哪来」逐题列出。高档不变。
+> The mid and low lines were rewritten. The old lines ("mostly to find their holes", "you mostly don't read — or close at once") restated options 2B and 2C, while the score comes from 10 questions; an invite tester who picked 2A was told they "mostly don't read" dissent. The new lines describe the dimension as a whole; the result page's per-dimension "Where this score comes from" lists the exact questions. High band unchanged.
+
 - **高 ≥65**
   - ZH：你能把反对自己的话听完，而且听得进去。这不是没立场，是立场经得起风——全场最难得的一种耐受。
   - EN: You can hear out the people who disagree with you — and actually take it in. That's not having no position; it's a position that can stand wind. The rarest tolerance in the room.
 - **中 45–64**
-  - ZH：反对的声音你能看，但大多是为了找它的漏洞。听完了，不等于听进去了——你的耳朵开着，门还半掩着。
-  - EN: You can read dissenting voices, but mostly to find their holes. Hearing them out isn't the same as taking them in — your ears are open, the door only half so.
+  - ZH：反对的声音你能看，有时也听得进去，但还不是习惯：有些场景你让另一边进来了，有些没有。你的耳朵开着，门还半掩着。
+  - EN: You can read dissenting voices, and sometimes take them in — but it isn't a habit yet: in some situations you let the other side in, in others you don't. Your ears are open, the door only half so.
 - **低 <45**
-  - ZH：和你观点不同的内容，你基本不看，或者看了就关。你不是在保护观点，是在保护心情——但茧最厚的地方，往往就是这里。
-  - EN: Content that disagrees with you, you mostly don't read — or close at once. You're not protecting your view; you're protecting your mood. But the thickest part of the bubble is usually right here.
+  - ZH：反对的声音你也许读得到，却很少走进你的判断：这一维的多数题里，你没有选「让另一边进来」的那一项。未必是在保护心情——也可能你更信自己查证过的东西。但茧最厚的地方，往往就是这里。
+  - EN: Opposing voices may reach you, but they rarely make it into your judgement: in most of this dimension's questions, you didn't pick the option that lets the other side in. It may not be about protecting your mood — you may simply trust what you've checked yourself more. But the thickest part of the bubble is usually right here.
   - 行动 / Actions:
     1. ZH：找一篇你反对的文章，只做一件事：把它的核心论点复述到支持它的人会点头说「对，就是这个意思」为止。EN: Find an article you disagree with and do one thing only: restate its core argument until a supporter would nod and say "yes, that's exactly it."
     2. ZH：这周在一个你不同意的群里，先不发言，只看三天，记下群里说得最有道理的一句话。EN: This week, in a group where you disagree, say nothing for three days — just watch, and write down the single most reasonable sentence anyone says there.

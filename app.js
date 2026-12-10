@@ -48,6 +48,7 @@
   try { storage = localStorage; } catch (e) {}
   var records = S.localRecords(storage), generation = records.generation();
   var store, lastMap = null, lastWeek = null, weekTimer;
+  var whyOpen = { ts: null, dims: {} }; // which "where this score comes from" panels are open
   function getJSON(key, fallback) { return records.read(generation, key, fallback); }
   function setJSON(key, val) {
     if (records.write(generation, key, val)) return true;
@@ -359,8 +360,11 @@
     html += '<p class="analysis-line">' + esc(fmt((a.strongest || ANALYSIS.templates.strongest)[loc], { dim: t("dims." + desc[0]), score: r.scores[desc[0]] })) + "</p>";
     html += '<p class="analysis-line">' + esc(fmt(ANALYSIS.templates.weakest[loc], { dim: t("dims." + asc[0]), score: r.scores[asc[0]] })) + "</p>";
     html += '<h3 class="sub">' + esc(t("result.dimsTitle")) + "</h3>";
+    var why = S.scoreBreakdown(r.answers, r.scores);
+    if (whyOpen.ts !== r.ts) whyOpen = { ts: r.ts, dims: {} };
     DIMS.forEach(function (d) {
       html += '<p class="dim-note"><strong>' + esc(t("dims." + d)) + " · " + r.scores[d] + "</strong> " + esc(ANALYSIS[d][S.bandOf(r.scores[d])][loc]) + "</p>";
+      if (why) html += whyHtml(d, why[d]);
     });
     html += "</div>";
 
@@ -430,6 +434,64 @@
     });
     document.getElementById("btn-retake").addEventListener("click", startQuiz);
     document.getElementById("btn-clear").addEventListener("click", clearAll);
+    DIMS.forEach(function (d) {
+      var el = document.getElementById("why-" + d);
+      if (el) el.addEventListener("toggle", function () { whyOpen.dims[d] = el.open; });
+    });
+  }
+
+  /* "Where this score comes from": the questions behind one dimension, the
+   * ones that cost points first. Option text is quoted as answered. */
+  function whyHtml(d, b) {
+    var loc = state.locale;
+    function q(row) { return QUESTIONS[row.index]; }
+    function opt(row, id) {
+      var hit = null;
+      q(row).options.forEach(function (o) { if (o.id === id) hit = o; });
+      return hit ? hit.text[loc] : "";
+    }
+    function qNo(row) { return fmt(t("analysis.whyQ"), { n: row.index + 1 }); }
+    function nums(rows) { // zh "5、15、27" inside 第…题; en "Q5, Q15, Q27"
+      return rows.slice().sort(function (x, y) { return x.index - y.index; })
+        .map(function (x) { return loc === "zh" ? x.index + 1 : qNo(x); }).join(t("analysis.whyListSep"));
+    }
+    /* every question tied for the biggest drop, never an arbitrary cut */
+    var k = b.lost.length ? b.lost[0].max - b.lost[0].got : 0;
+    var top = b.lost.filter(function (x) { return x.max - x.got === k; });
+    var shown = top.slice().sort(function (x, y) { return x.index - y.index; }).slice(0, 4);
+    var summary = fmt(t("analysis.whySummary"), { n: b.rows.length, got: b.raw, max: b.max }) +
+      (!top.length ? t("analysis.whyAllFull") :
+        fmt(t(top.length === 1 ? "analysis.whyMostOne" : "analysis.whyMost"), {
+          list: nums(shown), k: k,
+          more: top.length > shown.length ? fmt(t("analysis.whyMore"), { n: top.length, rest: top.length - shown.length }) : ""
+        }));
+    function row(x) {
+      var h = '<li><span class="why-q"><strong>' + esc(qNo(x)) + "</strong> " + esc(q(x).prompt[loc]) + "</span>" +
+        '<span class="why-a">' + esc(fmt(t("analysis.whyChose"), { opt: opt(x, x.chosen) })) +
+        ' <span class="why-pts">· ' + esc(fmt(t("analysis.whyPoints"), { got: x.got, max: x.max })) + "</span></span>";
+      if (x.got < x.max) {
+        h += '<span class="why-best">' + esc(fmt(t("analysis.whyBest"), {
+          opt: x.best.map(function (id) { return opt(x, id); }).join(loc === "zh" ? "／" : " / ")
+        })) + "</span>";
+        if (x.elsewhere.length) h += '<span class="why-else">' + esc(fmt(t("analysis.whyElsewhere"), {
+          dims: x.elsewhere.map(function (e) { return t("dims." + e); }).join(t("analysis.whyListSep"))
+        })) + "</span>";
+      }
+      return h + "</li>";
+    }
+    var h = '<details class="why" id="why-' + d + '"' + (whyOpen.dims[d] ? " open" : "") + "><summary>" + esc(summary) + "</summary>";
+    if (b.traded.length) {
+      var tradedTo = [];
+      b.traded.forEach(function (x) { x.tradeoff.forEach(function (e) { if (tradedTo.indexOf(e) < 0) tradedTo.push(e); }); });
+      tradedTo.sort(function (x, y) { return DIMS.indexOf(x) - DIMS.indexOf(y); });
+      h += '<p class="why-note">' + esc(fmt(t("analysis.whyTraded"), {
+        list: nums(b.traded), dims: tradedTo.map(function (e) { return t("dims." + e); }).join(t("analysis.whyListSep"))
+      })) + "</p>";
+    }
+    if (b.capped) h += '<p class="why-note">' + esc(fmt(t("analysis.whyCapped"), { near: b.near })) + "</p>";
+    if (b.lost.length) h += '<h4 class="why-title">' + esc(t("analysis.whyLostTitle")) + '</h4><ol class="why-list">' + b.lost.map(row).join("") + "</ol>";
+    if (b.full.length) h += '<h4 class="why-title">' + esc(t("analysis.whyFullTitle")) + '</h4><ol class="why-list">' + b.full.map(row).join("") + "</ol>";
+    return h + "</details>";
   }
 
   function rerenderKeepingScroll() {

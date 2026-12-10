@@ -289,6 +289,45 @@ for (const loc of ["zh", "en"]) {
   assert(["map_shape","verdict","strengths","blindspot","first_step"].every(f => fallbackCopy[f][loc] && fallbackCopy[f][loc] !== ANIMALS.otter[f][loc]), "low Otter uses coherent distinct copy in " + loc);
 }
 assert(S.resultCopy({ animal: "otter", scores: {breadth:55,depth:55,novelty:55,dissent:55,reach:55} }) === ANIMALS.otter, "ordinary Otter copy unchanged");
+console.log("score breakdown:");
+/* Invite-test feedback (2026-12-10): an Otter with depth 69 and dissent 35
+ * who picked 2a ("finish it and think about where it's right") asked which
+ * questions pulled dissent down. This fixture reproduces that profile. */
+const whyAnswers = "aadaacbbaaadcddddcbacaacadacdbab".split("");
+const whyRes = computeResult(whyAnswers);
+assert(whyRes.animal === "otter" && whyRes.scores.depth === 69 && whyRes.scores.dissent === 35 && whyAnswers[1] === "a", "fixture reproduces the reported Otter (depth 69, dissent 35, chose 2a)");
+const why = S.scoreBreakdown(whyAnswers, whyRes.scores);
+assert(DIMENSIONS.every(d => {
+  const b = why[d];
+  return b.raw === b.rows.reduce((n, x) => n + x.got, 0) && b.max === S.MAX[d] && b.max === b.rows.reduce((n, x) => n + x.max, 0) &&
+    b.score === whyRes.scores[d] && b.lost.length + b.full.length === b.rows.length;
+}), "every dimension's rows add up to its raw score, its max, and the shown score");
+const wd = why.dissent;
+assert(wd.rows.length === 10 && wd.raw === 6 && wd.max === 17, "dissent: 10 counting questions, 6 of 17 points");
+assert(wd.full.some(x => x.index === 1 && x.chosen === "a" && x.got === 2), "dissent: 2a is listed as full marks, not as a drop");
+assert(wd.lost.every((x, i, a) => i === 0 || (a[i - 1].max - a[i - 1].got) >= (x.max - x.got)), "dissent: drops are ordered by points lost");
+assert(JSON.stringify(wd.traded.map(x => x.index + 1).sort((a, b) => a - b)) === "[5,15,27,29]" && wd.traded.every(x => x.tradeoff.join() === "depth"),
+  "dissent: the depth-for-dissent trades are exactly Q5, Q15, Q27, Q29");
+const q8 = wd.lost.find(x => x.index === 7);
+assert(q8 && q8.elsewhere.join() === "novelty" && q8.tradeoff.length === 0, "Q8b counts toward novelty but is not a trade (8a scores higher on both)");
+const q21 = wd.lost.find(x => x.index === 20);
+assert(q21 && q21.best.join() === "a,b", "ties for full marks list every full-marks option");
+assert(S.scoreBreakdown(whyAnswers, { ...whyRes.scores, dissent: 36 }) === null, "no breakdown when saved answers don't reproduce saved scores");
+assert(S.scoreBreakdown(whyAnswers.slice(0, 31), null) === null && S.scoreBreakdown(undefined, whyRes.scores) === null, "no breakdown without a full answer set");
+const nearAnswers = QUESTIONS.map((q, i) => (q.options.find(o => o.score.near) || q.options.reduce((m, o) => o.score.reach > m.score.reach ? o : m)).id);
+const nearRes = computeResult(nearAnswers), nearWhy = S.scoreBreakdown(nearAnswers, nearRes.scores).reach;
+assert(nearRes.near >= 4 && nearRes.scores.reach === 35 && nearWhy.capped && nearWhy.score === 35, "reach breakdown reports the near cap");
+assert(!why.reach.capped, "no cap note when the cap didn't apply");
+for (const loc of ["zh", "en"]) {
+  const an = UI[loc].analysis;
+  assert(["whySummary","whyMost","whyMostOne","whyMore","whyAllFull","whyListSep","whyTraded","whyLostTitle","whyFullTitle","whyQ","whyChose","whyPoints","whyBest","whyElsewhere","whyCapped"].every(k => an[k]) &&
+    an.whySummary.includes("{got}") && an.whyMost.includes("{list}") && an.whyMost.includes("{more}") && an.whyTraded.includes("{dims}") && an.whyCapped.includes("{near}"), "breakdown copy complete in " + loc);
+}
+/* Band copy must not claim a single answer the user may have contradicted:
+ * the old low/mid dissent lines restated options 2c and 2b. */
+assert(!/基本不看|看了就关/.test(ANALYSIS.dissent.low.zh) && !/mostly don't read|close at once/.test(ANALYSIS.dissent.low.en), "low dissent copy doesn't say you don't read dissent");
+assert(!/找它的漏洞/.test(ANALYSIS.dissent.mid.zh) && !/find their holes/.test(ANALYSIS.dissent.mid.en), "mid dissent copy doesn't restate option 2b");
+
 console.log("sharing:");
 const QRD = require("./qr.js");
 assert(QRD.site === "https://infovore.orangely.xyz/", "share links use the public domain");

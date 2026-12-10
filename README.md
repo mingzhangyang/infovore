@@ -43,7 +43,7 @@ infovore（info + -vore，如 carnivore 食肉 / herbivore 食草——专门吃
 | `index.html` | 单页入口：intro / quiz / teaser / result 四个视图 |
 | `style.css` | 暖色编辑风，移动优先，系统字体，完全离线 |
 | `data.js` | UI 文案（zh/en）、32 题（双语题面 + 逐项计分）、8 种动物（双语判词）；UMD 格式，浏览器与 Node 共用 |
-| `scoring.js` | 计分、动物判定、地图明暗、行动单拼装、断句——唯一实现，浏览器与 `test.mjs` 共用；UMD |
+| `scoring.js` | 计分、分数来源（逐题拆解）、动物判定、地图明暗、行动单拼装、断句——唯一实现，浏览器与 `test.mjs` 共用；UMD |
 | `library.js` | 干预库：30 条行动 + 15 条探险（双语，带距离/形式/时长/完成标准/桥）；UMD |
 | `map.js` | 群岛海图：五岛认知地图的 SVG 渲染与点亮动画；插画素材缺失时逐项退回矢量画法 |
 | `art/map/` | 地图插画：海图底、五座岛、雾纹理、小旗（WebP；出图提示词见 `art/map/PROMPTS.md`） |
@@ -94,7 +94,7 @@ Only when a real need appears, add a separate standalone Worker — the static s
 | `index.html` | Single-page entry: intro / quiz / teaser / result views |
 | `style.css` | Warm editorial style, mobile-first, system fonts, fully offline |
 | `data.js` | UI strings (zh/en), the 32 questions (bilingual text + per-option scoring), the 8 animals (bilingual verdicts); UMD, shared by browser and Node |
-| `scoring.js` | Scoring, animal assignment, map states, action-list assembly, sentence splitting — the single implementation, shared by the browser and `test.mjs`; UMD |
+| `scoring.js` | Scoring, per-question score breakdown, animal assignment, map states, action-list assembly, sentence splitting — the single implementation, shared by the browser and `test.mjs`; UMD |
 | `library.js` | Intervention library: 30 actions + 15 expeditions (bilingual, with distance/form/time/completion standard/bridge); UMD |
 | `map.js` | Archipelago chart: SVG rendering and brighten animation of the five-island cognitive map; falls back to vector per missing art piece |
 | `art/map/` | Map illustrations: sea chart, five islands, fog texture, flag (WebP; prompts in `art/map/PROMPTS.md`) |
@@ -123,5 +123,5 @@ The result page offers system share (mobile share sheet, image + caption), share
 
 ## 测后分析与行动单 / Post-test analysis & action list
 
-结果页按用户自己的五维分数拼装（文案全文见 ANALYSIS.md）：每维按高/中/低档给一段解读；自动评出最强维与最弱维；再从干预库（`library.js`）按最低的两个维度抽 3 条「本周行动单」（全高时改为「守成单」），并配一次「本周探险」。行动与探险可打勾，只存本机（初始键为 `infovore.done`，清除后使用新的本地记录代号隔离旧标签页），打勾后地图上对应的岛会散开一圈雾、插上旗；每个测量日开始的七天为一周：已完成的干预本周保留勾选，下周不再抽取；未完成的延续，守成单每周可重新完成。第二次测量起，结果页顶部出现「迁徙报告」。
-The result page assembles analysis from the user's own five scores (full copy in ANALYSIS.md): a per-dimension interpretation by band, strongest/weakest verdicts, and a 3-item weekly action list from the two lowest dimensions (a "keep it bright" list when all are high). Items come from the intervention library (`library.js`), together with one weekly expedition. Ticking an action or expedition — stored locally only, with a new record generation after clearing to isolate stale tabs — clears fog around the matching island and plants a flag; each seven-day window starts at the assessment: completed library items stay checked until the next week, unfinished items carry over, and keep tasks can be completed anew each week. From the second test on, a migration report opens the result page.
+结果页按用户自己的五维分数拼装（文案全文见 ANALYSIS.md）：每维按高/中/低档给一段解读，下面附「这个分数从哪来」——计入这一维的每道题、你的选择得了几分、满分选项是什么、哪几道是与别的维度二选一（答案只在本机重算，不上传）；自动评出最强维与最弱维；再从干预库（`library.js`）按最低的两个维度抽 3 条「本周行动单」（全高时改为「守成单」），并配一次「本周探险」。行动与探险可打勾，只存本机（初始键为 `infovore.done`，清除后使用新的本地记录代号隔离旧标签页），打勾后地图上对应的岛会散开一圈雾、插上旗；每个测量日开始的七天为一周：已完成的干预本周保留勾选，下周不再抽取；未完成的延续，守成单每周可重新完成。第二次测量起，结果页顶部出现「迁徙报告」。
+The result page assembles analysis from the user's own five scores (full copy in ANALYSIS.md): a per-dimension interpretation by band, each with a "Where this score comes from" panel — every question that counts toward the dimension, what the chosen option earned, the full-marks option, and which questions trade this dimension against another (recomputed locally from the saved answers, never uploaded); strongest/weakest verdicts, and a 3-item weekly action list from the two lowest dimensions (a "keep it bright" list when all are high). Items come from the intervention library (`library.js`), together with one weekly expedition. Ticking an action or expedition — stored locally only, with a new record generation after clearing to isolate stale tabs — clears fog around the matching island and plants a flag; each seven-day window starts at the assessment: completed library items stay checked until the next week, unfinished items carry over, and keep tasks can be completed anew each week. From the second test on, a migration report opens the result page.

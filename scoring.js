@@ -51,6 +51,52 @@
     return { raw: raw, scores: norm, near: near, animal: assignAnimal(norm) };
   }
 
+  /* Where each score came from: every question that can score a dimension,
+   * what the chosen option earned there, which option(s) earn full marks,
+   * which other dimensions the chosen option counted toward, and where it
+   * beat every full-marks option (a question that trades one habit against
+   * another, so full marks here would have cost points there). Returns null when the
+   * saved answers no longer reproduce the saved scores, so the page never
+   * explains a number it isn't showing. */
+  function scoreBreakdown(answers, scores) {
+    if (!answers || answers.length !== QUESTIONS.length) return null;
+    var r = computeResult(answers);
+    if (scores && DIMS.some(function (d) { return r.scores[d] !== scores[d]; })) return null;
+    var out = {};
+    DIMS.forEach(function (d) {
+      var rows = [];
+      QUESTIONS.forEach(function (q, i) {
+        var max = 0, chosen = null;
+        q.options.forEach(function (o) {
+          max = Math.max(max, o.score[d] || 0);
+          if (o.id === answers[i]) chosen = o;
+        });
+        if (!max) return;
+        var best = q.options.filter(function (o) { return (o.score[d] || 0) === max; });
+        var elsewhere = chosen ? DIMS.filter(function (x) { return x !== d && (chosen.score[x] || 0) > 0; }) : [];
+        rows.push({
+          index: i, qid: q.id, chosen: chosen ? chosen.id : null,
+          got: chosen ? chosen.score[d] || 0 : 0, max: max,
+          best: best.map(function (o) { return o.id; }), elsewhere: elsewhere,
+          tradeoff: elsewhere.filter(function (x) {
+            return best.every(function (o) { return (chosen.score[x] || 0) > (o.score[x] || 0); });
+          })
+        });
+      });
+      var lost = rows.filter(function (x) { return x.got < x.max; }).sort(function (a, b) {
+        return (b.max - b.got) - (a.max - a.got) || a.index - b.index;
+      });
+      out[d] = {
+        raw: r.raw[d], max: MAX[d], score: r.scores[d], rows: rows, lost: lost,
+        full: rows.filter(function (x) { return x.got === x.max; }),
+        traded: lost.filter(function (x) { return x.tradeoff.length > 0; }),
+        capped: d === "reach" && r.near >= 4 && Math.round((r.raw.reach / MAX.reach) * 100) > 35,
+        near: r.near
+      };
+    });
+    return out;
+  }
+
   // Rule order is part of the design (SPEC §3): first match wins, otter is the fallback.
   function assignAnimal(s) {
     if (s.depth >= 75 && s.breadth <= 35 && s.novelty <= 45) return "frog_scholar";
@@ -308,7 +354,7 @@
   return {
     weeklyStart: weeklyStart, normalizeKeepCompletions: normalizeKeepCompletions,
     localRecords: localRecords, resultCopy: resultCopy,
-    MAX: MAX, computeResult: computeResult, assignAnimal: assignAnimal,
+    MAX: MAX, computeResult: computeResult, assignAnimal: assignAnimal, scoreBreakdown: scoreBreakdown,
     bandOf: bandOf, mapState: mapState, mapLevel: mapLevel, ACTED_BONUS: ACTED_BONUS,
     isLowProfile: isLowProfile, sortedDims: sortedDims, actionListFor: actionListFor,
     expeditionFor: expeditionFor, actedDims: actedDims, migrateLegacyActions: migrateLegacyActions,

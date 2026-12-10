@@ -154,7 +154,22 @@
         "title": "你的分析",
         "actionsTitle": "本周行动单",
         "keepIntro": "你的五维都很亮，这张单是用来守住这片亮的。",
-        "actedTag": "已行动"
+        "actedTag": "已行动",
+        "whySummary": "这个分数从哪来：{n} 道题计分，你拿到 {got} / {max} 分",
+        "whyMost": "；丢分最多的是第 {list} 题{more}，各丢 {k} 分。",
+        "whyMostOne": "；丢分最多的是第 {list} 题，丢了 {k} 分。",
+        "whyMore": "等 {n} 道",
+        "whyAllFull": "；每道都拿满了。",
+        "whyListSep": "、",
+        "whyTraded": "其中第 {list} 题是两种习惯二选一：你选的那一项算进了{dims}，这一维就少了分。",
+        "whyLostTitle": "拉低这一维的题",
+        "whyFullTitle": "这一维拿满分的题",
+        "whyQ": "第 {n} 题",
+        "whyChose": "你选：{opt}",
+        "whyPoints": "这一维 {got} / {max}",
+        "whyBest": "这一维满分的选项：{opt}",
+        "whyElsewhere": "你的选择算进了：{dims}",
+        "whyCapped": "另外：你有 {near} 道题选了本地、身边一类的选项，按计分规则，远望最高记 35 分。"
       },
       "share": {
         "blindspotLabel": "盲区",
@@ -334,7 +349,22 @@
         "title": "Your analysis",
         "actionsTitle": "This week's action list",
         "keepIntro": "All five of your dimensions are bright — this list is for keeping them bright.",
-        "actedTag": "acted on"
+        "actedTag": "acted on",
+        "whySummary": "Where this score comes from: {n} questions count toward it, and you earned {got} of {max} points",
+        "whyMost": "; the biggest drops: {list}{more} (−{k} each).",
+        "whyMostOne": "; the biggest drop: {list} (−{k}).",
+        "whyMore": " and {rest} more",
+        "whyAllFull": "; full marks on every one.",
+        "whyListSep": ", ",
+        "whyTraded": "{list} trade one habit against another: the option you picked counted toward {dims} instead, so it scored less here.",
+        "whyLostTitle": "What pulled it down",
+        "whyFullTitle": "Full marks here",
+        "whyQ": "Q{n}",
+        "whyChose": "You chose: {opt}",
+        "whyPoints": "{got} of {max} here",
+        "whyBest": "Full marks here: {opt}",
+        "whyElsewhere": "Your choice counted toward: {dims}",
+        "whyCapped": "Also: {near} of your answers chose the local and nearby, so by the scoring rule reach is capped at 35."
       },
       "share": {
         "blindspotLabel": "Blind spot",
@@ -2896,12 +2926,12 @@
       "en": "You can hear out the people who disagree with you — and actually take it in. That's not having no position; it's a position that can stand wind. The rarest tolerance in the room."
     },
     "mid": {
-      "zh": "反对的声音你能看，但大多是为了找它的漏洞。听完了，不等于听进去了——你的耳朵开着，门还半掩着。",
-      "en": "You can read dissenting voices, but mostly to find their holes. Hearing them out isn't the same as taking them in — your ears are open, the door only half so."
+      "zh": "反对的声音你能看，有时也听得进去，但还不是习惯：有些场景你让另一边进来了，有些没有。你的耳朵开着，门还半掩着。",
+      "en": "You can read dissenting voices, and sometimes take them in — but it isn't a habit yet: in some situations you let the other side in, in others you don't. Your ears are open, the door only half so."
     },
     "low": {
-      "zh": "和你观点不同的内容，你基本不看，或者看了就关。你不是在保护观点，是在保护心情——但茧最厚的地方，往往就是这里。",
-      "en": "Content that disagrees with you, you mostly don't read — or close at once. You're not protecting your view; you're protecting your mood. But the thickest part of the bubble is usually right here."
+      "zh": "反对的声音你也许读得到，却很少走进你的判断：这一维的多数题里，你没有选「让另一边进来」的那一项。未必是在保护心情——也可能你更信自己查证过的东西。但茧最厚的地方，往往就是这里。",
+      "en": "Opposing voices may reach you, but they rarely make it into your judgement: in most of this dimension's questions, you didn't pick the option that lets the other side in. It may not be about protecting your mood — you may simply trust what you've checked yourself more. But the thickest part of the bubble is usually right here."
     },
     "keep": {
       "zh": "听得进反对意见的人，最容易被「什么都懂一点」绊住——定期为一个立场站一次队。",
