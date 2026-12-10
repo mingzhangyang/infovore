@@ -248,4 +248,4 @@ body.sheet-open { overflow: hidden; }
 .why-list li > span { display: block; }
 .why-q { color: var(--ink); }
 .why-pts { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.why-best, .why-else { color: var(--muted); font-size: 12.5px; }
+.why-else { color: var(--muted); font-size: 12.5px; }

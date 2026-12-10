@@ -57,6 +57,8 @@
   function loadRecords() {
     state.result = getJSON("result", null);
     if (state.result && !(state.result.scores && state.result.animal && state.result.ts)) state.result = null;
+    var upgraded = S.rescore(state.result);
+    if (upgraded !== state.result) { state.result = upgraded; records.write(generation, "result", upgraded); }
     store = { done: getJSON("done", {}), notes: getJSON("notes", {}), history: getJSON("history", []),
       period: S.normPeriod(getJSON("period", 30)) };
     if (state.result) {
@@ -87,7 +89,7 @@
   function syncLatestResult() {
     if (!ensureGeneration()) return false;
     if (state.view === "quiz" || state.view === "teaser") return true;
-    var latest = getJSON("result", state.result);
+    var latest = S.rescore(getJSON("result", state.result));
     if ((latest && latest.ts) === (state.result && state.result.ts)) return true;
     state.result = latest;
     lastMap = null; lastWeek = null;
@@ -238,9 +240,14 @@
   }
 
   function renderTeaser() {
-    var key = state.teaserAfter === 10 ? "quiz.teaser10" : "quiz.teaser20";
+    var text = t("quiz.teaser20");
+    if (state.teaserAfter === 10) {
+      var lead = S.leadingDims(state.answers.slice(0, 10));
+      text = !lead.length ? t("quiz.teaser10None") :
+        fmt(t(lead.length > 1 ? "quiz.teaser10Tie" : "quiz.teaser10"), { dims: S.joinDims(lead, state.locale) });
+    }
     views.teaser.innerHTML =
-      '<div class="teaser"><div class="dots">· · ·</div><p>' + esc(t(key)) + "</p>" +
+      '<div class="teaser"><div class="dots">· · ·</div><p>' + esc(text) + "</p>" +
       '<button class="btn" id="btn-teaser-next">' + esc(t("quiz.teaserContinue")) + "</button></div>";
     document.getElementById("btn-teaser-next").addEventListener("click", advance);
     show("teaser");
@@ -263,7 +270,7 @@
     if (latest) store.history = S.historyWith(store.history, latest);
     var previous = store.history[store.history.length - 1];
     state.result = {
-      animal: r.animal, scores: r.scores, near: r.near,
+      animal: r.animal, scores: r.scores, near: r.near, v: r.v,
       answers: state.answers.slice(), ts: Math.max(Date.now(), previous ? previous.ts + 1 : 0)
     };
     if (!setJSON("result", state.result)) return;
@@ -323,6 +330,7 @@
     html += '<span class="rarity">' + esc(fmt(t("result.rarity"), { pct: a.rarity })) + "</span>";
     if (friend) html += '<p class="friend-compare">' + esc(fmt(t(friend === r.animal ? "friend.same" : "friend.compare"), { animal: animalName(friend) })) + "</p>";
     html += '<div class="head-share"><button class="btn" id="btn-share-top">' + esc(t("share.cta")) + "</button></div></div>";
+    if (r.rescored) html += rescoredHtml(r);
     if (lowOtter(r)) html += '<div class="card low-note"><p>' + esc(t("result.lowProfileNote")) + "</p></div>";
 
     var prev = previousEntry(r);
@@ -360,7 +368,7 @@
     html += '<p class="analysis-line">' + esc(fmt((a.strongest || ANALYSIS.templates.strongest)[loc], { dim: t("dims." + desc[0]), score: r.scores[desc[0]] })) + "</p>";
     html += '<p class="analysis-line">' + esc(fmt(ANALYSIS.templates.weakest[loc], { dim: t("dims." + asc[0]), score: r.scores[asc[0]] })) + "</p>";
     html += '<h3 class="sub">' + esc(t("result.dimsTitle")) + "</h3>";
-    var why = S.scoreBreakdown(r.answers, r.scores);
+    var why = S.scoreBreakdown(r.answers, r.scores, S.versionOf(r));
     if (whyOpen.ts !== r.ts) whyOpen = { ts: r.ts, dims: {} };
     DIMS.forEach(function (d) {
       html += '<p class="dim-note"><strong>' + esc(t("dims." + d)) + " · " + r.scores[d] + "</strong> " + esc(ANALYSIS[d][S.bandOf(r.scores[d])][loc]) + "</p>";
@@ -440,8 +448,27 @@
     });
   }
 
+  /* A saved result re-scored under revised rules: which rules changed, and
+   * what moved for this person (dimensions, and the animal if it changed). */
+  function rescoredHtml(r) {
+    var loc = state.locale, old = r.rescored, revs = S.revisionsAfter(old.v);
+    if (!revs.length) return "";
+    var changes = DIMS.filter(function (d) { return old.scores[d] !== r.scores[d]; }).map(function (d) {
+      return t("dims." + d) + " " + old.scores[d] + " → " + r.scores[d];
+    });
+    if (old.animal !== r.animal) changes.push(fmt(t("result.rescoredAnimal"), { from: animalName(old.animal), to: animalName(r.animal) }));
+    if (!changes.length) return "";
+    return '<div class="card low-note"><p>' + esc(fmt(t("result.rescoredNote"), {
+      date: revs[revs.length - 1].date,
+      note: revs.map(function (rev) { return rev.note[loc]; }).join(" "),
+      changes: changes.join(loc === "zh" ? "；" : "; ")
+    })) + "</p></div>";
+  }
+
   /* "Where this score comes from": the questions behind one dimension, the
-   * ones that cost points first. Option text is quoted as answered. */
+   * ones that cost points first. Option text is quoted as answered. The
+   * full-marks option is deliberately not named: that would be an answer
+   * key for the next retest. */
   function whyHtml(d, b) {
     var loc = state.locale;
     function q(row) { return QUESTIONS[row.index]; }
@@ -469,11 +496,8 @@
       var h = '<li><span class="why-q"><strong>' + esc(qNo(x)) + "</strong> " + esc(q(x).prompt[loc]) + "</span>" +
         '<span class="why-a">' + esc(fmt(t("analysis.whyChose"), { opt: opt(x, x.chosen) })) +
         ' <span class="why-pts">· ' + esc(fmt(t("analysis.whyPoints"), { got: x.got, max: x.max })) + "</span></span>";
-      if (x.got < x.max) {
-        h += '<span class="why-best">' + esc(fmt(t("analysis.whyBest"), {
-          opt: x.best.map(function (id) { return opt(x, id); }).join(loc === "zh" ? "／" : " / ")
-        })) + "</span>";
-        if (x.elsewhere.length) h += '<span class="why-else">' + esc(fmt(t("analysis.whyElsewhere"), {
+      if (x.got < x.max && x.elsewhere.length) {
+        h += '<span class="why-else">' + esc(fmt(t("analysis.whyElsewhere"), {
           dims: x.elsewhere.map(function (e) { return t("dims." + e); }).join(t("analysis.whyListSep"))
         })) + "</span>";
       }
@@ -567,6 +591,7 @@
       : fmt(t("migration.same"), { animal: animalName(m.to) })) + "</p>";
     html += '<p class="note">' + esc(fmt(t("migration.interval"), { days: m.days })) +
       (m.short ? " " + esc(fmt(t("migration.intervalShort"), { period: m.period })) : "") + "</p>";
+    if (m.rules && m.rules.length) html += '<p class="note">' + esc(fmt(t("migration.rulesChanged"), { date: m.rules[m.rules.length - 1].date })) + "</p>";
     var total = m.actions.length + m.expeditions.length;
     /* what you did comes first, so an unchanged type reads as "here is the ground you covered", not "nothing lit" */
     if (!m.changed) html += "<p>" + esc(t(total ? "migration.sameBodyActive" : "migration.sameBody")) + "</p>";

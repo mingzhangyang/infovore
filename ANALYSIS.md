@@ -38,8 +38,8 @@ Tone: interpretations describe what is, without labeling the person; every actio
   - ZH：你会在感兴趣的东西上多停一会儿，但多数内容还是浅尝辄止。你的深度像潮水，来得看心情。
   - EN: You'll linger on things that interest you, but most content gets a taste and no more. Your depth comes and goes with the mood.
 - **低 <45**
-  - ZH：你吃信息像吃快餐：快、广、但很少停下来嚼。问题不在你没耐心——是你很少给任何东西一个「值得停下」的机会。
-  - EN: You eat information like fast food: quick, broad, rarely chewed. The problem isn't impatience — it's that you rarely give anything a chance to be worth stopping for.
+  - ZH：你吃信息像吃快餐：来得快、走得也快，很少停下来嚼。问题不一定是没耐心——是你很少给一样东西「值得停下」的机会。
+  - EN: You eat information like fast food: in quickly, out quickly, rarely chewed. The problem may not be impatience — it's that you rarely give something the chance to be worth stopping for.
   - 行动 / Actions:
     1. ZH：从你的收藏夹里捞出存得最久的一篇，今天把它真读完，读完写一句话：它到底讲了什么。EN: Pull the oldest item from your saved list and actually finish it today; then write one sentence: what did it actually say?
     2. ZH：下次读到一个让你「原来如此」的结论，花 5 分钟查它的原始来源，看它到底从哪来。EN: Next time a conclusion makes you go "ah, so that's it," spend 5 minutes tracing it to its original source.
@@ -50,18 +50,21 @@ Tone: interpretations describe what is, without labeling the person; every actio
   - ZH：陌生的东西吓不到你，你甚至有点喜欢被新东西撞一下。这是天生的破茧体质，别浪费它。
   - EN: The unfamiliar doesn't scare you — you even enjoy being bumped by something new. That's a born bubble-breaking constitution. Don't waste it.
 - **中 45–64**
-  - ZH：新东西你不排斥，但要先看它「像不像我认识的东西」才肯靠近。你的好奇心需要一座桥。
-  - EN: You don't reject new things, but you first check whether they resemble something you already know. Your curiosity needs a bridge.
+  - ZH：新东西你不排斥，有时会直接凑过去，有时要先找到一点熟悉的东西才肯靠近。你的好奇心常常需要一座桥。
+  - EN: You don't reject new things: sometimes you go straight in, sometimes you need something familiar to hold on to first. Your curiosity often needs a bridge.
 - **低 <45**
-  - ZH：你对陌生内容的本能反应是划走。这不是封闭，是大脑在省电——但省电省久了，世界就只剩你家门口那一小圈。
-  - EN: Your instinct with unfamiliar content is to swipe past. That's not closed-mindedness — it's your brain saving energy. But save energy long enough, and the world shrinks to your own doorstep.
+  - ZH：陌生的东西，多数时候你会先绕开：这一维的多数题里，你没有选「先凑过去看看」的那一项。这不是封闭，是大脑在省电——但省电省久了，世界就只剩你家门口那一小圈。
+  - EN: With the unfamiliar, you mostly steer around it first: in most of this dimension's questions, you didn't pick the option that goes over to take a look. That's not closed-mindedness — it's your brain saving energy. But save energy long enough, and the world shrinks to your own doorstep.
   - 行动 / Actions:
     1. ZH：今天点开一个你平时绝不会点的题材，看满 5 分钟再决定走不走。EN: Today, open one topic you'd normally never tap, and give it a full 5 minutes before deciding to leave.
     2. ZH：去一个和你行业完全无关的讲座或展览，哪怕只待 20 分钟。EN: Go to a talk or exhibition totally unrelated to your field, even if you only stay 20 minutes.
 
 ### 异见耐受 dissent
 
-> **2026-12-10 修订 / Revision：** 中、低两档改写。旧文案「看是为了找漏洞」「基本不看，或者看了就关」其实是第 2 题 B、C 两个选项的原话，而分数来自 10 道题——邀请测试里有人选了 2A（读完、想想它哪里有道理），却被告知「基本不看」。新文案只说这一维的整体情形，具体是哪几道题拉低了分数，由结果页每一维下的「这个分数从哪来」逐题列出。高档不变。
+> **2026-12-10 修订 / Revision：** 同日也改了另外几维里同类的句子（原则：档位文案说这一维的整体情形，不把某一道题的某个选项当成所有人的事实，不用答案能推翻的绝对说法）——新奇耐受低档「本能反应是划走」是 1C 的原话，中档改为「有时直接凑过去，有时要先找到熟悉的东西」；深度低档的「快、广」会对广度也低的人说错；远望中档「远方的普通人你很少想起」会被 25B（小历史：普通人的吃穿住行）推翻，低档的「基本就是」「根本没有入口」改为「多半」「很少」。
+> The same day, similar lines in other dimensions were revised under one rule — band copy describes the dimension as a whole, never restates one option as a fact about everyone, and avoids absolutes an answer can refute: low novelty ("instinct is to swipe past" = option 1C), mid novelty, low depth ("broad" claimed breadth), mid reach (refuted by 25B), low reach ("no door at all").
+>
+> 异见耐受这一维：中、低两档改写。旧文案「看是为了找漏洞」「基本不看，或者看了就关」其实是第 2 题 B、C 两个选项的原话，而分数来自 10 道题——邀请测试里有人选了 2A（读完、想想它哪里有道理），却被告知「基本不看」。新文案只说这一维的整体情形，具体是哪几道题拉低了分数，由结果页每一维下的「这个分数从哪来」逐题列出。高档不变。
 > The mid and low lines were rewritten. The old lines ("mostly to find their holes", "you mostly don't read — or close at once") restated options 2B and 2C, while the score comes from 10 questions; an invite tester who picked 2A was told they "mostly don't read" dissent. The new lines describe the dimension as a whole; the result page's per-dimension "Where this score comes from" lists the exact questions. High band unchanged.
 
 - **高 ≥65**
@@ -83,11 +86,11 @@ Tone: interpretations describe what is, without labeling the person; every actio
   - ZH：你的关心半径很大：远方、过去、未来、陌生人，都在你的视野里。这是候鸟和深海鲸的共同点——世界对你来说是真的很大。
   - EN: Your radius of concern is wide: faraway places, the past, the future, strangers — all in view. That's what migrant birds and deep-sea whales share: the world is genuinely big to you.
 - **中 45–64**
-  - ZH：远方你关心，但只关心「大事件」里的远方。远方的普通人过着什么日子，你很少想起。
-  - EN: You care about the faraway, but mostly the faraway inside big events. How ordinary people live far away rarely crosses your mind.
+  - ZH：远方你看得见，但还不是常态：地理上的远、时间上的远、和你不一样的人，你只走到了其中一部分。你的关心已经出了门，还没走远。
+  - EN: You can see the faraway, but not as a habit yet: of the three kinds of distance — places, times, and people unlike you — you've gone only part of the way. Your concern has left the house; it hasn't gone far.
 - **低 <45**
-  - ZH：你的世界基本就是身边这一圈：本地、熟人、今天。不是你不关心远方，是远方在你的信息流里根本没有一个入口。
-  - EN: Your world is basically the circle around you: local, familiar, today. It's not that you don't care about the faraway — it's that the faraway has no door into your feed at all.
+  - ZH：你的信息世界多半落在身边这一圈：本地、熟人、今天。不是你不关心远方，是远方在你的信息流里很少有入口。
+  - EN: Your information world mostly sits in the circle around you: local, familiar, today. It's not that you don't care about the faraway — it's that the faraway rarely has a door into your feed.
   - 行动 / Actions:
     1. ZH：关注一个外国城市的本地媒体账号，只看三天，看看那里的人今天在为什么事烦恼。EN: Follow a local news account from a foreign city for three days, and see what people there are worrying about today.
     2. ZH：找一个职业离你很远的人（渔民、法医、夜班司机都行），看一篇讲他一天的文章或视频。EN: Find one article or video about a day in the life of someone whose job is far from yours — a fisher, a forensic examiner, a night-shift driver.

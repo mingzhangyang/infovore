@@ -137,3 +137,35 @@ export function runAppRegressions({ S, data, assert, fallback, fallbackAnswers, 
   newKeep.checked = true; newKeep.handlers.change();
   assert(!!records.read(g, "done", {})[newKeep.getAttribute("data-item")], "current-round keep remains writable");
 }
+
+/* A result saved under scoring v1 (no version field) is re-scored from its
+ * own answers on load, the page says what changed, and the migration report
+ * flags that the previous test used the old rules. */
+export function runRescoreRegression({ S, data, assert, t0, answers }) {
+  const values = new Map(), clock = { now: t0 + S.DAY };
+  const storage = { getItem: k => values.get(k) ?? null, setItem: (k,v) => values.set(k,v), removeItem: k => values.delete(k) };
+  const v1 = S.computeResult(answers, 1);
+  const saved = { animal: v1.animal, scores: v1.scores, near: v1.near, answers, ts: t0 };
+  const earlier = { animal: "ant", scores: { breadth: 30, depth: 60, novelty: 40, dissent: 30, reach: 30 }, ts: t0 - 40 * S.DAY };
+  values.set("infovore.result", JSON.stringify(saved));
+  values.set("infovore.history", JSON.stringify([earlier, { animal: saved.animal, scores: saved.scores, ts: t0 }]));
+  const tab = openTab(S, data, storage, clock);
+  tab.click("btn-resume");
+  const stored = JSON.parse(values.get("infovore.result"));
+  assert(stored.v === S.VERSION && stored.scores.dissent === S.computeResult(answers).scores.dissent &&
+    stored.rescored.v === 1 && stored.rescored.scores.dissent === v1.scores.dissent, "saved v1 result is re-scored from its answers on load, old scores kept");
+  const hist = JSON.parse(values.get("infovore.history"));
+  assert(hist.length === 2 && hist[1].v === S.VERSION && hist[1].scores.dissent === stored.scores.dissent && !hist[0].v,
+    "its history entry is replaced in place; the earlier v1 entry is kept as it was");
+  const html = tab.view("result").innerHTML;
+  assert(html.includes(v1.scores.dissent + " → " + stored.scores.dissent) && html.includes(data.SCORING.revisions[0].date), "result page explains the re-score");
+  assert(html.includes("revised between these two tests"), "migration report flags the rules change since the earlier test");
+  assert(html.includes('id="why-dissent"') && !html.includes("Full marks here:"), "breakdown renders for the re-scored result, without an answer key");
+  const again = openTab(S, data, storage, clock);
+  again.click("btn-resume");
+  assert(JSON.parse(values.get("infovore.result")).rescored.scores.dissent === v1.scores.dissent, "re-scoring is idempotent across reloads");
+  tab.click("btn-retake");
+  for (let i = 0; i < 10; i++) tab.answer(answers[i]);
+  const lead = S.joinDims(S.leadingDims(answers.slice(0, 10)), "en");
+  assert(lead && tab.view("teaser").innerHTML.includes("so far, " + lead + " are tied for brightest"), "Q10 teaser names the dimensions tied for brightest so far (" + lead + ")");
+}

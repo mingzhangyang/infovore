@@ -1,7 +1,7 @@
 # 信息动物测试 · 完整方案（中英双语）
 # What's Your Information Animal? — Full Spec (Bilingual zh-CN / en-US)
 
-版本 v1.0 · 2026-11-23
+版本 v1.0 · 2026-11-23（计分 v2 · 2026-12-10，见文末「修订记录」）
 定位：破茧产品的冷启动钩子。32 道情境题 → 测出 8 种「信息动物」→ 结果即认知地图的初始数据 → 第一次探险按动物盲区定制。
 Positioning: the cold-start hook for the filter-bubble breaker. 32 scenario questions → 1 of 8 "information animals" → the result seeds the user's cognitive map → the first expedition is tailored to that animal's blind spot.
 
@@ -124,7 +124,7 @@ Rarity figures are copy placeholders, to be calibrated on real data; identical i
 深海鲸 9% · 蜂鸟 18% · 猫头鹰 11% · 狐狸 8% · 蚂蚁 16% · 候鸟 7% · 井蛙学者 6% · 水獭 25%（合计 100%）
 
 中途预告（吊着用户做完）/ Mid-quiz teasers:
-- 第 10 题后 / after Q10：「已确认一项：你的远望感比多数人强，但时间维度很单一。」/ "One thing is already clear: your sense of the far-away is stronger than most — but your time horizon is narrow."
+- 第 10 题后 / after Q10：「已确认一项：到目前为止，你最亮的一维是{dims}。」/ "One thing is already clear: so far, your brightest dimension is {dims}." ——按前 10 题的答案算（每维得分 ÷ 前 10 题里这一维能拿到的最高分），并列时写「{dims}并列最亮」；一分未得时显示「前 10 题还看不出哪一维最亮」。〔2026-12-10 修订：原句「你的远望感比多数人强，但时间维度很单一」对所有人显示、与答案无关。〕/ Computed from the first ten answers (each dimension's points ÷ the most those ten questions could give it), ties all named; if nothing has scored yet, "no dimension stands out yet". [Revised 2026-12-10: the original line was shown to everyone regardless of answers.]
 - 第 20 题后 / after Q20：「你的动物轮廓已经出现了，它有一个很明显的盲区……」/ "Your animal is taking shape — and it has one very obvious blind spot…"
 
 ---
@@ -164,7 +164,7 @@ Among the people you follow, whose job is furthest from yours?
 
 **Q5** 同一条新闻，你最先信哪种说法？
 For the same news story, which do you trust first?
-- A 带数据和原始来源的 / The one with data and primary sources（深+2）
+- A 带数据和原始来源的 / The one with data and primary sources（深+2，异+1）〔计分 v2〕
 - B 当事人的亲历讲述 / The first-hand account of someone who was there（远+1，异+1）
 - C 权威机构的结论 / The conclusion of an authoritative institution（—）
 - D 我常看的那几个博主怎么说 / What the commentators I follow say about it（—）
@@ -237,7 +237,7 @@ When did an argument last actually change your mind?
 - A 最近就有，还不止一次 / Recently — more than once（异+2）
 - B 有过，但印象不深了 / It happened, but I barely remember（异+1）
 - C 很难，我的观点一般不太变 / Rarely — my views don't move much（—）
-- D 我不需要被说服，我查证后自己判断 / I don't get persuaded; I verify and judge myself（深+1）
+- D 我不需要被说服，我查证后自己判断 / I don't get persuaded; I verify and judge myself（深+1，异+1）〔计分 v2〕
 
 **Q16** 两个标题，你先点哪个？
 Two headlines — which do you click first?
@@ -319,7 +319,7 @@ A chance to talk for an hour with someone whose job is far from yours (a fisher,
 
 **Q27** 什么样的说法最容易说服你？
 What persuades you most?
-- A 严密的数据和逻辑链 / Solid data and a tight chain of logic（深+2）
+- A 严密的数据和逻辑链 / Solid data and a tight chain of logic（深+2，异+1）〔计分 v2〕
 - B 一个真实的人讲他的亲身经历 / A real person telling what happened to them（异+1，远+1）
 - C 双方辩论，看谁驳不倒 / A debate — whichever side survives（异+2）
 - D 我尊敬的人的判断 / The judgment of someone I respect（—）
@@ -379,8 +379,8 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **判词 ZH：** 你吃东西不挑数量，挑深度。别人浮在水面上看热闹，你一沉就是几千米：一本书读完、一件事追到源头、一个问题想不通可以惦记一周。你的世界不大，但很深，而且安静。
 - **Verdict EN:** You don't graze — you dive. While others skim the surface, you sink thousands of meters: a book finished, a story traced to its source, a question carried around for a week. Your world isn't wide, but it is deep, and quiet.
 - **强项 / Strengths：** 深度高、能独处思考、不被热闹带走 / depth, solitary thinking, immune to hype
-- **盲区 / Blind spot：** 速度。你在深处想明白的时候，水面上世界已经换了一茬。远方和当下，你都容易迟到。/ Speed. By the time you've thought it through down below, the surface world has moved on. You tend to arrive late — to the faraway, and to the present.
-- **地图初始形态 / Initial map：** 一小片区域极亮极密，其余大片是雾，海面（当代热点与远方）最暗。/ One small region, intensely lit; the surface — today's world and faraway places — darkest.
+- **盲区 / Blind spot：** 速度。你在深处想明白的时候，水面上世界已经换了一茬。正在发生的事，你容易迟到。/ Speed. By the time you've thought it through down below, the surface world has moved on. You tend to arrive late to what's happening now.
+- **地图初始形态 / Initial map：** 深处一片极亮极密，远处也看得见轮廓；最暗的是水面——正在发生的热点。/ One deep region intensely lit, the distance visible too; darkest is the surface — what's happening right now.
 - **第一探 / First expedition：** 推一件正在发生的远方小事（非大事），限时 5 分钟看完就走，练「浮上来透口气」。/ A small faraway story happening right now, five minutes, then surface.
 
 ### 2. 蜂鸟 Hummingbird — 稀有度 18%
@@ -430,8 +430,8 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 
 ### 7. 井蛙学者 The Frog Scholar — 稀有度 6%
 
-- **判词 ZH：** 先说好话：你的井挖得是真深。在你的领域里，你的功力超过 94% 的人，查证、钻研、坐冷板凳，你都做得到。问题只有一个——井口就那么大，你已经很久没抬头看过天了，而且你有点忘了天还在。
-- **Verdict EN:** Credit first: your well is genuinely deep. In your field you out-dig 94% of people — verification, grind, patience, you have them all. There's just one problem: the mouth of a well is only so wide, and it's been a long time since you looked up. You've half forgotten there's a sky.
+- **判词 ZH：** 先说好话：你的井挖得是真深。在你的领域里，查证、钻研、坐冷板凳，你都做得到。问题只有一个——井口就那么大，你已经很久没抬头看过天了，而且你有点忘了天还在。
+- **Verdict EN:** Credit first: your well is genuinely deep. In your field, verification, grind, patience — you have them all. There's just one problem: the mouth of a well is only so wide, and it's been a long time since you looked up. You've half forgotten there's a sky.
 - **强项 / Strengths：** 深度全场最高、专业可靠、能成事 / the deepest digger of all, professionally solid, gets things done
 - **盲区 / Blind spot：** 井口之外的一切：相邻学科、普通人的世界、和你领域无关的美。你的风险不是无知，是「以为外面没有值得看的」。/ Everything beyond the well's mouth: neighboring fields, ordinary people's worlds, beauty unrelated to your work. Your risk isn't ignorance — it's assuming there's nothing worth seeing out there.
 - **地图初始形态 / Initial map：** 一个点亮到发白，其余整张图是雾——反差全场最大，所以这一型的地图最有冲击力。/ One point lit white-hot; the rest of the map fog — the strongest contrast of any type, which makes this map the most striking.
@@ -445,6 +445,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **盲区 / Blind spot：** 主轴。什么都喜欢的人，最难回答「你最在乎什么」。/ A main axis. People who like everything struggle to answer "what do you care about most?"
 - **地图初始形态 / Initial map：** 大面积半亮，雾很少，但也没有特别亮的点。/ Broadly half-lit, little fog, no brilliant point.
 - **第一探 / First expedition：** 不推远方，推深度：在你最常看的主题里读一篇最硬的长文，挖出你的第一座山。/ Not distance — depth: the hardest long read inside your favorite topic, to start your first mountain.
+- **变体 / Variants（实现在 `data.js` 的 `LOW_OTTER`、`PEAK_OTTER`，由 `scoring.resultCopy` 选用）：** 水獭是兜底类型，上面这套文案只对「均衡型」（没有点亮的岛、平均不低于 45）成立。① 低档水獭（平均 < 45、无岛点亮）用 `LOW_OTTER`，说明是暂时归类。② **有亮岛的水獭**（任一维 ≥ 65）用 `PEAK_OTTER`〔2026-12-10 新增〕：判词点名已点亮的维度（{peak}），盲区与第一探指向分数最低的一维（{fog}），不再说「没有一座你自己的山」。模拟答卷里 666 个水獭有 664 个属于这一种。/ Otter is the fallback type; the copy above only fits a balanced profile. Low profiles use `LOW_OTTER`; an Otter with any dimension ≥ 65 uses `PEAK_OTTER` (added 2026-12-10), which names the lit dimensions and points the blind spot and first step at the weakest one. In the simulation, 664 of 666 Otters were of this kind.
 
 ---
 
@@ -477,3 +478,19 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 
 *待 MZ 审：题目口吻、8 种动物判词的刺度、稀有度数字。改品味即可，结构不用动。*
 *For MZ's review: question tone, how sharp each blind spot should be, rarity figures. Taste edits only — the structure stands.*
+
+---
+
+## 修订记录 / Revision log
+
+方法论原则 7：阈值、稀有度、计分的改动都公开说明，不静默改数。每次计分修订在 `data.js` 的 `SCORING.revisions` 里留一条（逐项写明 from → to），旧版本的计分表据此可原样重建；存在本机的旧结果按自己的答案重算，并在结果页说明改了什么、原来是多少；迁徙报告在两次测量的计分版本不同时注明。
+Principle 7: changes to thresholds, rarity or scoring are disclosed, never silent. Each scoring revision is recorded in `data.js` `SCORING.revisions` (every edit as from → to), so older tables can be rebuilt exactly; saved results are re-scored from their own answers with the change explained on the result page; the migration report notes when two tests used different versions.
+
+### 计分 v2 · 2026-12-10
+
+- **改了什么：** 第 5 题 A「带数据和原始来源的」、第 15 题 D「我查证后自己判断」、第 27 题 A「严密的数据和逻辑链」三项，各加「异+1」。各维理论最高分不变（异见仍为 17）。
+- **为什么：** 邀请测试反馈。一位深度 69、异见 35 的水獭选了 2A（读完反驳自己的文章、想想它哪里有道理），结果页却说他「基本不看」不同观点。查下来，异见的 10 道题里有 4 道（Q5、Q15、Q27、Q29）把「查数据 / 自己查证」和「听另一边」做成二选一，深度选项在异见上记 0 分，合计占异见满分的 7/17——深挖型用户的异见分被系统性压低。信证据不等于不听另一边，所以 Q5A、Q15D、Q27A 改为也记异见 1 分。
+- **没改什么：** Q29 D「我的关注很少，都是精选」仍记异见 0 分——把关注精选到很少，确实会把不同的声音挡在外面，这是真实的取舍，结果页的「这个分数从哪来」会把它标为二选一。Q15、Q27 仍差 1 分（满分项分别是「最近就有被说服」「双方辩论」），也照实标注。判定阈值一律不动（第五阶段校准前不动阈值）。
+- **影响：** 只有异见分会上升，所以类型只可能「变成狐狸」或「不再是蚂蚁」。蚂蚁（远望 ≤ 35 且异见 ≤ 50）因此更难测出——它在模拟里本来就极少，留给第五阶段校准时一并看。
+- **What changed:** Q5A, Q15D and Q27A each gain dissent +1; every dimension's attainable maximum is unchanged (dissent stays 17). **Why:** invite-test feedback — four of the ten dissent questions made "check the data / verify it yourself" and "hear the other side" mutually exclusive, worth 7 of 17 dissent points, systematically depressing deep readers' dissent. Trusting evidence isn't refusing the other side. **Not changed:** Q29D stays 0 (a tiny hand-picked list really does shut out other voices); Q15 and Q27 still trail full marks by 1; no thresholds moved. **Effect:** dissent can only rise, so people can only move into Fox or out of Ant; Ant becomes rarer, to be reviewed at calibration.
+

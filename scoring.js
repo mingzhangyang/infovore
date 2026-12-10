@@ -18,10 +18,37 @@
   var ANALYSIS = data.ANALYSIS;
   var DIMS = data.DIMENSIONS;
 
-  function attainableMax() {
+  /* ---------- scoring versions (data.SCORING) ----------
+   * QUESTIONS holds the current table. An older version is rebuilt by
+   * undoing every later revision's edits, newest first. */
+  var VERSION = data.SCORING.version;
+  var REVISIONS = data.SCORING.revisions;
+  function versionOf(entry) { return entry && entry.v ? entry.v : 1; }
+  var tables = {};
+  function questionsFor(v) {
+    v = v || VERSION;
+    if (v >= VERSION) return QUESTIONS;
+    if (tables[v]) return tables[v];
+    var qs = JSON.parse(JSON.stringify(QUESTIONS));
+    REVISIONS.slice().sort(function (a, b) { return b.version - a.version; }).forEach(function (rev) {
+      if (rev.version <= v) return;
+      rev.edits.forEach(function (e) {
+        qs.forEach(function (q) {
+          if (q.id !== e.q) return;
+          q.options.forEach(function (o) { if (o.id === e.option) o.score[e.dim] = e.from; });
+        });
+      });
+    });
+    return (tables[v] = qs);
+  }
+  function revisionsAfter(v) {
+    return REVISIONS.filter(function (rev) { return rev.version > v && rev.version <= VERSION; });
+  }
+
+  function attainableMax(qs) {
     var max = {};
     DIMS.forEach(function (d) { max[d] = 0; });
-    QUESTIONS.forEach(function (q) {
+    qs.forEach(function (q) {
       DIMS.forEach(function (d) {
         var m = 0;
         q.options.forEach(function (o) { m = Math.max(m, o.score[d] || 0); });
@@ -30,14 +57,17 @@
     });
     return max;
   }
-  var MAX = attainableMax();
+  var MAX = attainableMax(QUESTIONS);
+  var maxes = {};
+  function maxFor(v) { v = v || VERSION; return v >= VERSION ? MAX : (maxes[v] = maxes[v] || attainableMax(questionsFor(v))); }
 
-  function computeResult(answers) {
+  function computeResult(answers, v) {
+    var qs = questionsFor(v), max = maxFor(v);
     var raw = {};
     DIMS.forEach(function (d) { raw[d] = 0; });
     var near = 0;
     answers.forEach(function (optId, i) {
-      var q = QUESTIONS[i];
+      var q = qs[i];
       if (!q) return;
       var opt = null;
       q.options.forEach(function (o) { if (o.id === optId) opt = o; });
@@ -46,9 +76,44 @@
       near += opt.score.near || 0;
     });
     var norm = {};
-    DIMS.forEach(function (d) { norm[d] = MAX[d] ? Math.round((raw[d] / MAX[d]) * 100) : 0; });
+    DIMS.forEach(function (d) { norm[d] = max[d] ? Math.round((raw[d] / max[d]) * 100) : 0; });
     if (near >= 4 && norm.reach > 35) norm.reach = 35; // near cap, per SPEC
-    return { raw: raw, scores: norm, near: near, animal: assignAnimal(norm) };
+    return { raw: raw, scores: norm, near: near, animal: assignAnimal(norm), v: v && v < VERSION ? v : VERSION };
+  }
+
+  /* A saved result scored under an older version is re-scored from its own
+   * answers; the old numbers are kept so the page can say what changed.
+   * Results without a full answer set are left exactly as they were. */
+  function rescore(result) {
+    if (!result || versionOf(result) >= VERSION) return result;
+    if (!result.answers || result.answers.length !== QUESTIONS.length) return result;
+    var r = computeResult(result.answers);
+    var out = Object.assign({}, result, { animal: r.animal, scores: r.scores, near: r.near, v: VERSION });
+    out.rescored = result.rescored || { v: versionOf(result), scores: result.scores, animal: result.animal };
+    return out;
+  }
+
+  /* Mid-quiz teaser: the brightest dimension over the questions answered so
+   * far (each dimension against what those questions could give it). */
+  function leadingDims(answers) {
+    var raw = {}, max = {};
+    DIMS.forEach(function (d) { raw[d] = 0; max[d] = 0; });
+    answers.forEach(function (optId, i) {
+      var q = QUESTIONS[i];
+      if (!q) return;
+      DIMS.forEach(function (d) {
+        var m = 0;
+        q.options.forEach(function (o) { m = Math.max(m, o.score[d] || 0); if (o.id === optId) raw[d] += o.score[d] || 0; });
+        max[d] += m;
+      });
+    });
+    var best = 0, lead = [];
+    DIMS.forEach(function (d) {
+      if (!max[d]) return;
+      var v = raw[d] / max[d];
+      if (v > best + 1e-9) { best = v; lead = [d]; } else if (best > 0 && Math.abs(v - best) < 1e-9) lead.push(d);
+    });
+    return lead;
   }
 
   /* Where each score came from: every question that can score a dimension,
@@ -58,14 +123,14 @@
    * another, so full marks here would have cost points there). Returns null when the
    * saved answers no longer reproduce the saved scores, so the page never
    * explains a number it isn't showing. */
-  function scoreBreakdown(answers, scores) {
+  function scoreBreakdown(answers, scores, v) {
     if (!answers || answers.length !== QUESTIONS.length) return null;
-    var r = computeResult(answers);
+    var r = computeResult(answers, v), qs = questionsFor(v), max = maxFor(v);
     if (scores && DIMS.some(function (d) { return r.scores[d] !== scores[d]; })) return null;
     var out = {};
     DIMS.forEach(function (d) {
       var rows = [];
-      QUESTIONS.forEach(function (q, i) {
+      qs.forEach(function (q, i) {
         var max = 0, chosen = null;
         q.options.forEach(function (o) {
           max = Math.max(max, o.score[d] || 0);
@@ -87,10 +152,10 @@
         return (b.max - b.got) - (a.max - a.got) || a.index - b.index;
       });
       out[d] = {
-        raw: r.raw[d], max: MAX[d], score: r.scores[d], rows: rows, lost: lost,
+        raw: r.raw[d], max: max[d], score: r.scores[d], rows: rows, lost: lost,
         full: rows.filter(function (x) { return x.got === x.max; }),
         traded: lost.filter(function (x) { return x.tradeoff.length > 0; }),
-        capped: d === "reach" && r.near >= 4 && Math.round((r.raw.reach / MAX.reach) * 100) > 35,
+        capped: d === "reach" && r.near >= 4 && Math.round((r.raw.reach / max.reach) * 100) > 35,
         near: r.near
       };
     });
@@ -241,8 +306,10 @@
   /* Seed history from a v1 saved result; append a new entry; cap length. */
   var HISTORY_MAX = 50;
   function historyWith(history, entry) {
-    var h = (history || []).filter(function (e) { return e && e.scores && e.animal && e.ts; });
-    if (!h.some(function (e) { return e.ts === entry.ts; })) h.push({ animal: entry.animal, scores: entry.scores, ts: entry.ts });
+    var h = (history || []).filter(function (e) { return e && e.scores && e.animal && e.ts && e.ts !== entry.ts; });
+    var item = { animal: entry.animal, scores: entry.scores, ts: entry.ts };
+    if (entry.v) item.v = entry.v;
+    h.push(item);
     h.sort(function (a, b) { return a.ts - b.ts; });
     return h.slice(-HISTORY_MAX);
   }
@@ -270,7 +337,12 @@
     return {
       changed: prev.animal !== cur.animal, from: prev.animal, to: cur.animal,
       days: days, period: p, short: days < p,
-      dims: dims, lit: lit, kept: kept, actions: actions, expeditions: expeditions
+      dims: dims, lit: lit, kept: kept, actions: actions, expeditions: expeditions,
+      /* the two tests were scored under different rule versions */
+      rules: versionOf(prev) === versionOf(cur) ? null : REVISIONS.filter(function (rev) {
+        var lo = Math.min(versionOf(prev), versionOf(cur)), hi = Math.max(versionOf(prev), versionOf(cur));
+        return rev.version > lo && rev.version <= hi;
+      })
     };
   }
 
@@ -345,16 +417,38 @@
     return { generation: generation, read: read, write: write, remove: remove, clear: clear };
   }
 
+  /* Otter is the fallback type. Its own copy describes a balanced map, so
+   * a low profile and an Otter with a lit island each get their own copy. */
+  function hasPeak(scores) { return DIMS.some(function (d) { return scores[d] >= 65; }); }
+  function joinDims(list, loc) {
+    var names = list.map(function (d) { return data.UI[loc].dims[d]; });
+    if (loc === "zh") return names.join("、");
+    return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  }
   function resultCopy(r) {
     var animal = data.ANIMALS[r.animal];
-    if (r.animal !== "otter" || !isLowProfile(r.scores)) return animal;
-    return Object.assign({}, animal, data.LOW_OTTER);
+    if (r.animal !== "otter") return animal;
+    if (isLowProfile(r.scores)) return Object.assign({}, animal, data.LOW_OTTER);
+    if (!hasPeak(r.scores)) return animal;
+    var peak = sortedDims(r.scores, false).filter(function (d) { return r.scores[d] >= 65; });
+    var fog = sortedDims(r.scores, true)[0];
+    var out = Object.assign({}, animal);
+    Object.keys(data.PEAK_OTTER).forEach(function (k) {
+      out[k] = {};
+      ["zh", "en"].forEach(function (loc) {
+        out[k][loc] = data.PEAK_OTTER[k][loc]
+          .replace("{peak}", joinDims(peak, loc)).replace("{fog}", joinDims([fog], loc));
+      });
+    });
+    return out;
   }
 
   return {
     weeklyStart: weeklyStart, normalizeKeepCompletions: normalizeKeepCompletions,
     localRecords: localRecords, resultCopy: resultCopy,
     MAX: MAX, computeResult: computeResult, assignAnimal: assignAnimal, scoreBreakdown: scoreBreakdown,
+    VERSION: VERSION, versionOf: versionOf, questionsFor: questionsFor, revisionsAfter: revisionsAfter,
+    rescore: rescore, leadingDims: leadingDims, joinDims: joinDims, hasPeak: hasPeak,
     bandOf: bandOf, mapState: mapState, mapLevel: mapLevel, ACTED_BONUS: ACTED_BONUS,
     isLowProfile: isLowProfile, sortedDims: sortedDims, actionListFor: actionListFor,
     expeditionFor: expeditionFor, actedDims: actedDims, migrateLegacyActions: migrateLegacyActions,
