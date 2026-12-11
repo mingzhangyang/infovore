@@ -220,6 +220,21 @@ export function runMapAndShareRegression({ S, data, assert, t0, antAnswers }) {
     assert(shape() === initial && reachRow().includes("state-fog"), "undo restores fog without changing assessment copy in " + loc);
   }
 
+  /* The action list's "because" note: "foggiest" only when something is in fog; ties all named. */
+  const esc = x => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  for (const [sc, key, dims] of [[scores, "because", ["reach"]], [{ breadth: 66, depth: 50, novelty: 50, dissent: 50, reach: 50 }, "becauseHalf", ["depth", "novelty", "dissent", "reach"]]]) {
+    values.clear();
+    values.set("infovore.result", JSON.stringify({ animal: S.assignAnimal(sc), scores: sc, v: S.VERSION, ts: t0 }));
+    const noteTab = openTab(S, data, storage, clock);
+    noteTab.click("btn-resume");
+    for (const loc of ["zh", "en"]) {
+      noteTab.click("lang-" + loc);
+      const q = loc === "zh" ? ["「", "」"] : ["\u201c", "\u201d"];
+      const want = data.UI[loc].library[key].replace("{regions}", S.joinNames(dims.map(d => q[0] + data.UI[loc].map.regions[d].name + q[1]), loc));
+      assert(noteTab.view("result").innerHTML.includes('<p class="note">' + esc(want) + "</p>"), "action list note: " + key + " naming " + dims.join("/") + " (" + loc + ")");
+    }
+  }
+
   const old = { ...S.computeResult(antAnswers, 1), ts: t0 - 40 * S.DAY };
   const current = { ...S.computeResult(antAnswers), answers: antAnswers, ts: t0 };
   const aligned = S.migrationReport(old, current, {}, 30);

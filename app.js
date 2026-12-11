@@ -384,7 +384,12 @@
     /* weekly action list, drawn from the library */
     html += '<div class="card"><h2>' + esc(t("analysis.actionsTitle")) + "</h2>";
     if (list.keep) html += '<p class="note">' + esc(t("analysis.keepIntro")) + "</p>";
-    else html += '<p class="note">' + esc(fmt(t("library.because"), { region: regionName(asc[0]) })) + "</p>";
+    else {
+      var weak = S.weakestNote(r.scores), quote = loc === "zh" ? ["「", "」"] : ["\u201c", "\u201d"];
+      html += '<p class="note">' + esc(fmt(t(weak.state === "fog" ? "library.because" : "library.becauseHalf"), {
+        regions: S.joinNames(weak.dims.map(function (d) { return quote[0] + regionName(d) + quote[1]; }), loc)
+      })) + "</p>";
+    }
     html += '<div class="action-list">';
     list.items.forEach(function (it) {
       var checked = !!store.done[it.id];

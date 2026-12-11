@@ -430,15 +430,27 @@
    * all islands lit) gets copy whose claims follow the actual island states
    * (lit >= 65, half 45-64, fog < 45); its map shape is listed island by
    * island. */
-  function joinDims(list, loc) {
-    var names = list.map(function (d) { return data.UI[loc].dims[d]; });
+  function joinNames(names, loc) {
     if (loc === "zh") return names.join("、");
     return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
   }
+  function joinDims(list, loc) { return joinNames(list.map(function (d) { return data.UI[loc].dims[d]; }), loc); }
+  /* every dimension tied for the lowest (or highest) score, in DIMS order */
+  function tiedAt(scores, which) {
+    var v = Math[which].apply(null, DIMS.map(function (d) { return scores[d]; }));
+    return DIMS.filter(function (d) { return scores[d] === v; });
+  }
+  /* Why the action list targets what it targets: the weakest island(s)
+   * and their real state, so the note never calls a half-lit island fog. */
+  function weakestNote(scores) {
+    var dims = tiedAt(scores, "min");
+    return { dims: dims, state: mapState(scores[dims[0]]) };
+  }
+
   function resultCopy(r) {
     var animal = data.ANIMALS[r.animal];
     if (r.animal !== "otter") return animal;
-    var sc = r.scores, desc = sortedDims(sc, false), low = sortedDims(sc, true)[0], top = desc[0];
+    var sc = r.scores, desc = sortedDims(sc, false), low = tiedAt(sc, "min"), top = tiedAt(sc, "max");
     var lit = desc.filter(function (d) { return sc[d] >= 65; });
     var half = desc.filter(function (d) { return sc[d] >= 45 && sc[d] < 65; });
     var fog = desc.filter(function (d) { return sc[d] < 45; });
@@ -448,7 +460,7 @@
       var o = {};
       ["zh", "en"].forEach(function (loc) {
         o[loc] = pick(loc).replace("{peak}", joinDims(lit, loc))
-          .replace("{low}", joinDims([low], loc)).replace("{top}", joinDims([top], loc));
+          .replace("{low}", joinDims(low, loc)).replace("{top}", joinDims(top, loc));
       });
       return o;
     }
@@ -466,7 +478,7 @@
     if (isLowProfile(sc)) { Object.assign(out, data.LOW_OTTER); out.map_shape = mapShape; return out; }
     if (lit.length === DIMS.length) { copyAll(data.ALL_LIT_OTTER); return out; }
     if (!lit.length) { copyAll(data.UNEVEN_OTTER); out.map_shape = mapShape; return out; }
-    var band = sc[low] < 45 ? "fog" : "half";
+    var band = sc[low[0]] < 45 ? "fog" : "half";
     out.tagline = P.tagline;
     out.verdict = each(function (loc) { return P.verdict[lit.length > 1 ? "many" : "one"][loc]; });
     out.strengths = each(function (loc) { return P.strengths[loc]; });
@@ -482,7 +494,7 @@
     localRecords: localRecords, resultCopy: resultCopy,
     MAX: MAX, computeResult: computeResult, assignAnimal: assignAnimal, scoreBreakdown: scoreBreakdown,
     VERSION: VERSION, versionOf: versionOf, questionsFor: questionsFor, revisionsAfter: revisionsAfter,
-    rescore: rescore, leadingDims: leadingDims, joinDims: joinDims,
+    rescore: rescore, leadingDims: leadingDims, joinDims: joinDims, joinNames: joinNames, weakestNote: weakestNote,
     bandOf: bandOf, mapState: mapState, mapLevel: mapLevel, ACTED_BONUS: ACTED_BONUS,
     isLowProfile: isLowProfile, sortedDims: sortedDims, actionListFor: actionListFor,
     expeditionFor: expeditionFor, actedDims: actedDims, migrateLegacyActions: migrateLegacyActions,
