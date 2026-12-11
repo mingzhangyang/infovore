@@ -111,8 +111,10 @@
         "meta": "距离 {step} 步 · 约 {min} 分钟 · {form}",
         "doneLabel": "完成标准：",
         "bridgeLabel": "桥：",
-        "because": "因为你的地图在{regions}雾最浓。",
-        "becauseHalf": "因为你的地图在{regions}最暗。",
+        "assessmentFog": "测评时，你的地图在{regions}雾最浓。",
+        "assessmentDim": "测评时，你的地图在{regions}最暗。",
+        "actionTargets": "本周从仍可用的行动中，安排了{regions}的练习。",
+        "actionsEmpty": "本周已没有可选行动。",
         "forms": {
           "read": "读",
           "watch": "看",
@@ -319,8 +321,10 @@
         "meta": "{step}-step distance · about {min} min · {form}",
         "doneLabel": "Done when: ",
         "bridgeLabel": "Bridge: ",
-        "because": "Because the fog on your map is thickest at {regions}.",
-        "becauseHalf": "Because your map is dimmest at {regions}.",
+        "assessmentFog": "At assessment, the fog on your map was thickest at {regions}.",
+        "assessmentDim": "At assessment, your map was dimmest at {regions}.",
+        "actionTargets": "This week's list draws from the remaining actions and covers {regions}.",
+        "actionsEmpty": "No actions remain available this week.",
         "forms": {
           "read": "read",
           "watch": "watch",
@@ -2664,8 +2668,8 @@
         "en": "Speed. By the time you've thought it through down below, the surface world has moved on. You tend to arrive late to what's happening now."
       },
       "map_shape": {
-        "zh": "深处一片极亮极密，远处也看得见轮廓；最暗的是水面——正在发生的热点。",
-        "en": "One deep region intensely lit, the distance visible too; darkest is the surface — what's happening right now."
+        "zh": "深处一片亮光，远处也看得见轮廓。",
+        "en": "The depths are lit, and the distant outlines are visible too."
       },
       "first_step": {
         "zh": "推一件正在发生的远方小事（非大事），限时 5 分钟看完就走，练「浮上来透口气」。",
@@ -2726,8 +2730,8 @@
         "en": "People. You rarely enter the crowd and listen to anyone speak in person — you study viewpoints far more than you meet people."
       },
       "map_shape": {
-        "zh": "深处亮着，边缘也有光；主干道（大众话题与身边人）反而不亮。",
-        "en": "The depths lit, light at the edges too; the main roads — common topics, nearby people — aren't lit."
+        "zh": "深处亮着，边缘也有光；主题大陆尚未完全点亮。",
+        "en": "The depths are lit, light reaches the edges too; the topic continents are not fully lit."
       },
       "first_step": {
         "zh": "推一个普通人的亲历讲述（非专家、非冷门题材），练「听人说话」。",
@@ -2788,8 +2792,8 @@
         "en": "Distance and dissent. How people outside the group live, and what is said beyond the group's consensus, barely have a door into your world."
       },
       "map_shape": {
-        "zh": "可见范围收得很近，对岸也不亮；身边那一小圈是你最熟的地方，像一座岛的夜灯。",
-        "en": "The visible radius pulled in close, the opposite shore unlit; the small circle around you is the place you know best — an island's night light."
+        "zh": "可见范围收得很近，对岸尚未完全点亮。",
+        "en": "The visible radius is pulled in close; the opposite shore is not fully lit."
       },
       "first_step": {
         "zh": "推蚁丘外「一条街」的东西：同城但不同人群的生活（比如夜班司机），距离 1 步，不吓人。",
@@ -2819,8 +2823,8 @@
         "en": "Landing. You can recite distant suffering in detail and know surprisingly little about the lives around you; big narratives full, small days empty."
       },
       "map_shape": {
-        "zh": "可见范围一直亮到远处，主题大陆也不暗；正中心（本地与身边）反而是一块安静的雾。",
-        "en": "The visible radius lit far out, the topic continents not dark either; the very center — local, nearby — a quiet fog."
+        "zh": "可见范围一直亮到远处，主题大陆也至少半亮。",
+        "en": "The visible radius is lit far out, and the topic continents are at least half-lit."
       },
       "first_step": {
         "zh": "推本地题：你自己城市里一个正在消失的老行当，练「低头看」。",
@@ -2850,8 +2854,8 @@
         "en": "Everything beyond the well's mouth: neighboring fields, ordinary people's worlds, beauty unrelated to your work. Your risk isn't ignorance — it's assuming there's nothing worth seeing out there."
       },
       "map_shape": {
-        "zh": "深处一个点亮到发白，主题大陆和边缘地带都不亮——反差全场最大，所以这一型的地图最有冲击力。",
-        "en": "One point in the depths lit white-hot; the topic continents and the edges unlit — the strongest contrast of any type, which makes this map the most striking."
+        "zh": "深处亮着，主题大陆还在雾里，边缘地带尚未完全点亮。",
+        "en": "The depths are lit; the topic continents are in fog, and the edges are not fully lit."
       },
       "first_step": {
         "zh": "只推相邻学科（距离 1 步）：物理学家推一篇天文学史，程序员推一篇语言学趣谈。绝不能第一步就空降远方。",
@@ -2881,8 +2885,8 @@
         "en": "A main axis. People who like everything struggle to answer \"what do you care about most?\""
       },
       "map_shape": {
-        "zh": "大面积半亮，雾很少，但也没有特别亮的点。",
-        "en": "Broadly half-lit, little fog, no brilliant point."
+        "zh": "五座岛都半亮，没有全雾，也没有完全点亮的岛。",
+        "en": "All five islands are half-lit; none is fully fogged or fully lit."
       },
       "first_step": {
         "zh": "不推远方，推深度：在你最常看的主题里读一篇最硬的长文，挖出你的第一座山。",
@@ -3071,7 +3075,7 @@
     verdict: { zh: "五维整体仍处在较低水平，水獭是暂时的归类，并不代表均衡成熟。", en: "Your five dimensions are still low overall. Otter is a provisional classification, not evidence of a mature balance." },
     strengths: { zh: "这张地图提供了一份起点记录；相对较高的维度可作为探索其他领域的桥梁。", en: "This map gives you a starting point. Your relatively higher dimensions can serve as bridges into other areas." },
     blindspot: { zh: "多个区域仍待探索，先从最弱的一维开始，不必同时点亮所有岛屿。", en: "Several regions still need exploration. Start with the weakest dimension; you need not light every island at once." },
-    first_step: { zh: "从本周行动单中选一项针对最弱维度的小行动，完成后观察地图的变化。", en: "Choose one small action for your weakest dimension from this week's list, then see how your map changes." },
+    first_step: { zh: "优先探索最弱的维度；如果本周还有可选行动，就选一项完成，观察地图的变化。", en: "Prioritize your weakest dimension; if this week's list still has an available action, finish one and see how your map changes." },
     strongest: { zh: "你的{dim}相对较高（{score} 分）。这可以成为进一步探索的起点。", en: "Your {dim} is relatively higher ({score}). This can be a starting point for further exploration." }
   };
   return { UI: UI, QUESTIONS: QUESTIONS, ANIMALS: ANIMALS, ANALYSIS: ANALYSIS, LOW_OTTER: LOW_OTTER,

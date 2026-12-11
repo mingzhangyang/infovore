@@ -386,9 +386,13 @@
     if (list.keep) html += '<p class="note">' + esc(t("analysis.keepIntro")) + "</p>";
     else {
       var weak = S.weakestNote(r.scores), quote = loc === "zh" ? ["「", "」"] : ["\u201c", "\u201d"];
-      html += '<p class="note">' + esc(fmt(t(weak.state === "fog" ? "library.because" : "library.becauseHalf"), {
-        regions: S.joinNames(weak.dims.map(function (d) { return quote[0] + regionName(d) + quote[1]; }), loc)
-      })) + "</p>";
+      function regionList(dims) {
+        return S.joinNames(dims.map(function (d) { return quote[0] + regionName(d) + quote[1]; }), loc);
+      }
+      var targets = list.items.map(function (it) { return it.dim; }).filter(function (d, i, all) { return all.indexOf(d) === i; });
+      var assessment = fmt(t(weak.state === "fog" ? "library.assessmentFog" : "library.assessmentDim"), { regions: regionList(weak.dims) });
+      var recommendation = targets.length ? fmt(t("library.actionTargets"), { regions: regionList(targets) }) : t("library.actionsEmpty");
+      html += '<p class="note">' + esc(assessment + (loc === "zh" ? "" : " ") + recommendation) + "</p>";
     }
     html += '<div class="action-list">';
     list.items.forEach(function (it) {

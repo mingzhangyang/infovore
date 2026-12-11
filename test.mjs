@@ -455,34 +455,69 @@ assert(peakCopy.personal && allLitCopy.personal && S.resultCopy(fallback).person
   assert(Object.keys(bad).length === 0, "Otter copy matches the scores on all 32768 grid profiles" + (Object.keys(bad).length ? ": " + JSON.stringify(bad) : ""));
   assert(seenKinds.size === 6, "grid reaches all six Otter wordings (balanced, low, uneven, one lit, several lit, all lit): " + [...seenKinds].join(" / "));
 }
-/* Each type's "typical map" may only claim island states its rule
- * guarantees. The table records what each map_shape claims; the grid
- * (18^5 profiles, with every threshold's neighbours) checks every profile
- * the rules assign to that type. */
+/* Reviewed bilingual copy and its score claims form one contract. The grid
+ * verifies the claims; exact copy/section checks catch edits even if both
+ * data.js and SPEC.md were changed together. Otter's typical copy is only
+ * rendered when all five islands are half-lit. */
 {
-  const claims = {
-    whale: { depth: "lit", reach: "notFog" },               // 深处极亮；远处看得见轮廓
-    hummingbird: { breadth: "lit", depth: "fog" },          // 主题大陆亮成一片；没有深水区
-    owl: { depth: "lit", novelty: "notFog", breadth: "notLit" }, // 深处亮着；边缘有光；主干道不亮
-    fox: { novelty: "lit", dissent: "lit", breadth: "notFog" },  // 边缘和对岸都亮；主题大陆至少半亮
-    ant: { reach: "fog", dissent: "notLit" },               // 可见范围收得很近；对岸不亮
-    migrant: { reach: "lit", breadth: "notFog" },           // 可见范围亮到远处；主题大陆不暗
-    frog_scholar: { depth: "lit", breadth: "notLit", novelty: "notLit" } // 深处发白；主题大陆和边缘都不亮
+  const contracts = {
+    whale: { section: "1. 深海鲸 Deep-Sea Whale", claims: {"depth":"lit","reach":"notFog"},
+      zh: "深处一片亮光，远处也看得见轮廓。",
+      en: "The depths are lit, and the distant outlines are visible too." },
+    hummingbird: { section: "2. 蜂鸟 Hummingbird", claims: {"breadth":"lit","depth":"fog"},
+      zh: "主题大陆亮成一片，但全是浅滩，没有一处深水区。",
+      en: "The topic continents lit wide, but all shallows; no deep water anywhere." },
+    owl: { section: "3. 猫头鹰 Owl", claims: {"depth":"lit","novelty":"notFog","breadth":"notLit"},
+      zh: "深处亮着，边缘也有光；主题大陆尚未完全点亮。",
+      en: "The depths are lit, light reaches the edges too; the topic continents are not fully lit." },
+    fox: { section: "4. 狐狸 Fox", claims: {"novelty":"lit","dissent":"lit","breadth":"notFog"},
+      zh: "边缘地带和对岸都亮着，主题大陆也至少半亮——这是一张路很多的地图。",
+      en: "The edges and the opposite shore lit, the topic continents at least half-lit — a map with many roads." },
+    ant: { section: "5. 蚂蚁 Ant", claims: {"reach":"fog","dissent":"notLit"},
+      zh: "可见范围收得很近，对岸尚未完全点亮。",
+      en: "The visible radius is pulled in close; the opposite shore is not fully lit." },
+    migrant: { section: "6. 候鸟 Migrant Bird", claims: {"reach":"lit","breadth":"notFog"},
+      zh: "可见范围一直亮到远处，主题大陆也至少半亮。",
+      en: "The visible radius is lit far out, and the topic continents are at least half-lit." },
+    frog_scholar: { section: "7. 井蛙学者 The Frog Scholar", claims: {"depth":"lit","breadth":"fog","novelty":"notLit"},
+      zh: "深处亮着，主题大陆还在雾里，边缘地带尚未完全点亮。",
+      en: "The depths are lit; the topic continents are in fog, and the edges are not fully lit." },
+    otter: { section: "8. 水獭 Otter", claims: {"breadth":"half","depth":"half","novelty":"half","dissent":"half","reach":"half"},
+      zh: "五座岛都半亮，没有全雾，也没有完全点亮的岛。",
+      en: "All five islands are half-lit; none is fully fogged or fully lit." }
   };
-  const ok = { lit: v => v >= 65, fog: v => v < 45, notFog: v => v >= 45, notLit: v => v < 65 };
+  const ok = { lit: v => v >= 65, half: v => v >= 45 && v < 65, fog: v => v < 45, notFog: v => v >= 45, notLit: v => v < 65 };
   const vals = [0, 30, 35, 36, 40, 44, 45, 50, 55, 59, 60, 64, 65, 69, 70, 74, 75, 90], bad = {}, reached = {};
-  const sc = {}, idx = [0, 0, 0, 0, 0];
+  const sc = {};
   for (let i = 0; i < 18 ** 5; i++) {
     let n = i; for (let k = 0; k < 5; k++) { sc[DIMENSIONS[k]] = vals[n % 18]; n = Math.floor(n / 18); }
-    const a = S.assignAnimal(sc), c = claims[a];
-    if (!c) continue;
+    const a = S.assignAnimal(sc), c = contracts[a].claims;
+    if (a === "otter" && !DIMENSIONS.every(d => ok.half(sc[d]))) continue;
     reached[a] = true;
     for (const d in c) if (!ok[c[d]](sc[d]) && !bad[a]) bad[a] = d + " should be " + c[d] + " in " + JSON.stringify(sc);
   }
-  assert(Object.keys(claims).every(a => reached[a]) && Object.keys(bad).length === 0,
-    "every type's typical map claims only what its rule guarantees (1.9M profiles)" + (Object.keys(bad).length ? ": " + JSON.stringify(bad) : ""));
+  assert(Object.keys(contracts).every(a => reached[a]) && Object.keys(bad).length === 0,
+    "every type's reviewed map claims match its rule (1.9M profiles)" + (Object.keys(bad).length ? ": " + JSON.stringify(bad) : ""));
   const spec = fs.readFileSync(new URL("./SPEC.md", import.meta.url), "utf8");
-  for (const a in claims) assert(spec.includes(ANIMALS[a].map_shape.zh), "SPEC shows " + a + "'s typical map as data.js has it");
+  const prefix = "- **地图初始形态 / Initial map：** ";
+  function mapCopyMatches(a, copy, specText) {
+    const c = contracts[a];
+    const section = specText.split(/^### /m).find(s => s.startsWith(c.section + " —"));
+    const lines = section ? section.split("\n").filter(s => s.startsWith(prefix)) : [];
+    return copy.zh === c.zh && copy.en === c.en && lines.length === 1 &&
+      lines[0].slice(prefix.length).split("〔")[0].trimEnd() === c.zh + "/ " + c.en;
+  }
+  for (const a in contracts) assert(mapCopyMatches(a, ANIMALS[a].map_shape, spec), "reviewed bilingual map and SPEC section match: " + a);
+  const frog = ANIMALS.frog_scholar.map_shape;
+  const contradictory = { ...frog, en: frog.en + " The strongest contrast of any type." };
+  const synchronized = spec.replace(frog.zh + "/ " + frog.en, frog.zh + "/ " + contradictory.en);
+  assert(synchronized !== spec && !mapCopyMatches("frog_scholar", contradictory, spec), "reject contradictory English-only map edit");
+  assert(!mapCopyMatches("frog_scholar", contradictory, synchronized), "reject contradictory synchronized data/SPEC edit");
+  const frogScores = { breadth: 35, depth: 75, novelty: 45, dissent: 75, reach: 75 };
+  const hummingbirdScores = { breadth: 70, depth: 0, novelty: 0, dissent: 0, reach: 0 };
+  const spread = scores => Math.max(...Object.values(scores)) - Math.min(...Object.values(scores));
+  assert(S.assignAnimal(frogScores) === "frog_scholar" && S.assignAnimal(hummingbirdScores) === "hummingbird" &&
+    spread(frogScores) < spread(hummingbirdScores), "rule-level counterexample to Frog Scholar strongest-contrast claim");
 }
 const uneven = { breadth: 30, depth: 64, novelty: 64, dissent: 55, reach: 60 };
 assert(S.assignAnimal(uneven) === "otter" && S.resultCopy({ animal: "otter", scores: uneven }).verdict.zh.startsWith("还没有一处真正亮起来") &&
@@ -512,7 +547,7 @@ for (const loc of ["zh", "en"]) {
 const { runAppRegressions, runRescoreRegression, runMapAndShareRegression } = await import("./test-app.mjs");
 runAppRegressions({ S, data: require("./data.js"), assert, fallback, fallbackAnswers, t0 });
 runRescoreRegression({ S, data: require("./data.js"), assert, t0, answers: whyAnswers });
-runMapAndShareRegression({ S, data: require("./data.js"), assert, t0, antAnswers });
+runMapAndShareRegression({ S, data: require("./data.js"), library: LIB, assert, t0, antAnswers });
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

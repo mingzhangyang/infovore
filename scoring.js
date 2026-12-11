@@ -440,8 +440,8 @@
     var v = Math[which].apply(null, DIMS.map(function (d) { return scores[d]; }));
     return DIMS.filter(function (d) { return scores[d] === v; });
   }
-  /* Why the action list targets what it targets: the weakest island(s)
-   * and their real state, so the note never calls a half-lit island fog. */
+  /* Assessment baseline, independent of which library actions remain.
+   * Include every tied weakest island and its real state. */
   function weakestNote(scores) {
     var dims = tiedAt(scores, "min");
     return { dims: dims, state: mapState(scores[dims[0]]) };
