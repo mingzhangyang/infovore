@@ -2755,8 +2755,8 @@
         "en": "Commitment. Understanding everything can mean never standing anywhere or tending one patch. Your map is all roads and no home."
       },
       "map_shape": {
-        "zh": "线路四通八达，但没有一个节点特别亮。",
-        "en": "Routes everywhere; no single node shines."
+        "zh": "线路四通八达，边缘地带和对岸都亮着，只是没有一处挖得深。",
+        "en": "Routes everywhere, the edges and the opposite shore lit — just nowhere dug deep."
       },
       "first_step": {
         "zh": "推一个需要表态的题：看完必须选「我认同 / 我不认同」并写一句理由，练落脚。",
@@ -3031,7 +3031,8 @@
       half: { zh: "{dims}半亮", en: "{dims} half-lit" },
       fog: { zh: "{dims}还在雾里", en: "{dims} still in fog" },
       sep: { zh: "，", en: "; " },
-      end: { zh: "——还没连成哪一种动物的典型形状。", en: " — not yet any one animal's typical shape." }
+      end: { zh: "——还没连成哪一种动物的典型形状。", en: " — not yet any one animal's typical shape." },
+      endNoLit: { zh: "——还没有一座岛完全点亮。", en: " — no island fully lit yet." }
     },
     blindspot: {
       fog: { zh: "{low}。这是你地图上雾最浓的一处——有了高地的人，最容易一直待在高地上，让这一块留在雾里。", en: "{low}. It's the foggiest part of your map — people with high ground find it easiest to stay up there and leave this part in fog." },
@@ -3041,6 +3042,16 @@
       fog: { zh: "从雾最浓的{low}开始：一次小行动就够，不必把每座岛同时点亮。", en: "Start where the fog is thickest, {low}: one small action is enough; you don't have to light every island at once." },
       half: { zh: "从最暗的{low}开始：一次小行动就够，不必同时照顾每座岛。", en: "Start with the dimmest, {low}: one small action is enough; you don't have to tend every island at once." }
     }
+  };
+  /* No island lit, average at least 45, but some fog: the balanced Otter
+   * copy ("open to deep and shallow, agreeable or not") would contradict
+   * the foggy dimensions. {top} = the brightest, {low} = the foggiest. */
+  var UNEVEN_OTTER = {
+    tagline: { zh: "你的地图有半亮，也有雾。", en: "Your map has half-light and fog." },
+    verdict: { zh: "还没有一处真正亮起来，地图也还不匀：有的岛半亮，有的还在雾里。你的地图还没长成哪一种动物的典型形状，所以先归在水獭——下一步不必更匀，先让一处亮起来就好。", en: "Nothing is truly lit yet, and the map isn't even: some islands are half-lit, some still in fog. Your map hasn't grown into any one animal's typical shape, so you're filed under Otter for now — the next step isn't evening it out, just getting one place lit." },
+    strengths: { zh: "{top}离点亮线最近：这是最省力的起点", en: "{top} is closest to the line: the easiest place to start" },
+    blindspot: { zh: "{low}。这是你地图上雾最浓的一处，也是离点亮线最远的一处。", en: "{low}. It's the foggiest part of your map, and the farthest from the line." },
+    first_step: { zh: "两条路都行：把离点亮线最近的{top}推过去，或者从雾最浓的{low}开始。一次小行动就够。", en: "Either path works: push {top}, the closest to the line, over it — or start where the fog is thickest, {low}. One small action is enough." }
   };
   var ALL_LIT_OTTER = {
     tagline: { zh: "五座岛都亮着。", en: "All five islands are lit." },
@@ -3060,6 +3071,6 @@
     strongest: { zh: "你的{dim}相对较高（{score} 分）。这可以成为进一步探索的起点。", en: "Your {dim} is relatively higher ({score}). This can be a starting point for further exploration." }
   };
   return { UI: UI, QUESTIONS: QUESTIONS, ANIMALS: ANIMALS, ANALYSIS: ANALYSIS, LOW_OTTER: LOW_OTTER,
-           PEAK_OTTER: PEAK_OTTER, ALL_LIT_OTTER: ALL_LIT_OTTER, SCORING: SCORING,
+           PEAK_OTTER: PEAK_OTTER, ALL_LIT_OTTER: ALL_LIT_OTTER, UNEVEN_OTTER: UNEVEN_OTTER, SCORING: SCORING,
            DIMENSIONS: ["breadth", "depth", "novelty", "dissent", "reach"] };
 });

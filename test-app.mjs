@@ -72,7 +72,9 @@ export function runAppRegressions({ S, data, assert, fallback, fallbackAnswers, 
   const escaped = s => s.replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   for (const loc of ["zh", "en"]) {
     a.click("lang-" + loc);
-    assert(["map_shape", "verdict", "strengths", "blindspot", "first_step"].every(f => a.view("result").innerHTML.includes(escaped(data.LOW_OTTER[f][loc]))), "rendered low Otter fields in " + loc);
+    const lowCopy = S.resultCopy(result);
+    assert(["verdict", "strengths", "blindspot", "first_step"].every(f => a.view("result").innerHTML.includes(escaped(data.LOW_OTTER[f][loc]))) &&
+      a.view("result").innerHTML.includes(escaped(lowCopy.map_shape[loc])), "rendered low Otter fields in " + loc);
   }
   const check = a.actions()[0], id = check.getAttribute("data-item");
   check.checked = true; check.handlers.change();
