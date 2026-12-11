@@ -231,7 +231,8 @@ export function runMapAndShareRegression({ S, data, library, assert, t0, antAnsw
     ["four-way tie", tied, "assessmentDim", minima, {}, ["a:depth:1", "a:depth:2", "a:novelty:1"]],
     ["first pool exhausted", tied, "assessmentDim", minima, retired(["depth"]), ["a:novelty:1", "a:novelty:2", "a:novelty:3"]],
     ["all lowest pools exhausted", tied, "assessmentDim", minima, retired(minima), ["a:breadth:1", "a:breadth:2", "a:breadth:3"]],
-    ["all pools exhausted", tied, "assessmentDim", minima, retired(data.DIMENSIONS), []]
+    ["all pools exhausted", tied, "assessmentDim", minima, retired(data.DIMENSIONS), []],
+    ["all five tied", { breadth: 50, depth: 50, novelty: 50, dissent: 50, reach: 50 }, "assessmentEven", data.DIMENSIONS, {}, ["a:breadth:1", "a:breadth:2", "a:depth:1"]]
   ];
   for (const [label, sc, key, dims, done, expectedIds] of cases) {
     values.clear();
@@ -250,6 +251,11 @@ export function runMapAndShareRegression({ S, data, library, assert, t0, antAnsw
       const ids = noteTab.actions().map(n => n.getAttribute("data-item"));
       assert(JSON.stringify(ids) === JSON.stringify(expectedIds), "rendered action IDs: " + label + " (" + loc + ")");
       assert(noteTab.view("result").innerHTML.includes('<p class="note">' + esc(want) + "</p>"), "action list assessment and actual targets: " + label + " (" + loc + ")");
+      if (label === "fog" || label === "four-way tie") {
+        const lines = [...noteTab.view("result").innerHTML.matchAll(/<p class="analysis-line">(.*?)<\/p>/g)].map(m => m[1]);
+        assert(JSON.stringify(lines) === JSON.stringify(S.extremeLines(sc).map(l => esc(l[loc]))) && (label === "fog" || lines[1].includes(loc === "zh" ? "并列最薄" : " tie for the thinnest")),
+          "analysis card renders the tie-aware strongest / weakest lines: " + label + " (" + loc + ")");
+      }
     }
   }
 

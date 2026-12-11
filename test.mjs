@@ -122,8 +122,12 @@ for (const d of DIMENSIONS) {
   }
   assert(a.keep && a.keep.zh && a.keep.en, `analysis ${d}.keep bilingual`);
 }
-assert(ANALYSIS.templates.strongest.zh.includes("{dim}") && ANALYSIS.templates.strongest.en.includes("{score}"), "strongest template placeholders");
-assert(ANALYSIS.templates.weakest.zh.includes("{score}") && ANALYSIS.templates.weakest.en.includes("{dim}"), "weakest template placeholders");
+{
+  const T = ANALYSIS.templates, LOWS = require("./data.js").LOW_OTTER.strongest, tpls = [T.even, LOWS.one, LOWS.many];
+  for (const which of ["strongest", "weakest"]) for (const st of ["lit", "half", "fog"]) tpls.push(T[which][st].one, T[which][st].many);
+  assert(tpls.every(x => ["zh", "en"].every(l => x[l].includes("{score}") && (x === T.even || x[l].includes("{dims}")))),
+    "strongest / weakest / even templates: every state, one and many, both languages, with placeholders");
+}
 /* ---------- intervention library (METHODOLOGY §4 entry criteria) ---------- */
 console.log("library:");
 const LIB = require("./library.js");
@@ -454,6 +458,38 @@ assert(peakCopy.personal && allLitCopy.personal && S.resultCopy(fallback).person
   }
   assert(Object.keys(bad).length === 0, "Otter copy matches the scores on all 32768 grid profiles" + (Object.keys(bad).length ? ": " + JSON.stringify(bad) : ""));
   assert(seenKinds.size === 6, "grid reaches all six Otter wordings (balanced, low, uneven, one lit, several lit, all lit): " + [...seenKinds].join(" / "));
+}
+/* Strongest / weakest lines on the same grid: they name exactly the tied
+ * dimensions, and each claim follows the real island state. */
+{
+  const vals = [10, 30, 44, 45, 55, 64, 65, 72, 80], sc = {}, bad = {}; // 72: a lit top and a lit bottom, both untied
+  const zhDims = ds => ds.map(d => UI.zh.dims[d]).join("、"), seen = new Set();
+  for (let i = 0; i < 9 ** 5; i++) {
+    let n = i; for (let k = 0; k < 5; k++) { sc[DIMENSIONS[k]] = vals[n % 9]; n = Math.floor(n / 9); }
+    const flag = (why) => { if (!bad[why]) bad[why] = JSON.stringify(sc); };
+    const lines = S.extremeLines(sc), max = Math.max(...Object.values(sc)), min = Math.min(...Object.values(sc));
+    const hi = DIMENSIONS.filter(d => sc[d] === max), lo = DIMENSIONS.filter(d => sc[d] === min);
+    if (/\{\w+\}/.test(JSON.stringify(lines))) flag("unfilled placeholder");
+    if (max === min) { if (lines.length !== 1 || !lines[0].zh.includes("同分（都是 " + max + " 分）")) flag("all five tied: one 'even' line"); continue; }
+    const [strong, weak] = lines;
+    seen.add(S.mapState(max) + (hi.length > 1) + "/" + S.mapState(min) + (lo.length > 1));
+    if (!strong.zh.startsWith("你的" + zhDims(hi) + (hi.length > 1 ? "并列" : "是"))) flag("strongest names exactly the tied-highest");
+    if (!weak.zh.startsWith("你的" + zhDims(lo) + (lo.length > 1 ? "并列" : "是"))) flag("weakest names exactly the tied-lowest");
+    if (!strong.zh.includes(max + " 分") || !weak.zh.includes(min + " 分")) flag("scores shown");
+    if (/高地/.test(strong.zh) !== (max >= 65) || /high ground/.test(strong.en) !== (max >= 65)) flag("'high ground' only when the strongest is lit");
+    if (/还在雾里/.test(strong.zh) !== (max < 45) || /still in fog/.test(strong.en) !== (max < 45)) flag("strongest 'in fog' only when it is");
+    if (/雾最浓/.test(weak.zh) !== (min < 45) || /foggiest/.test(weak.en) !== (min < 45)) flag("'foggiest' only when the weakest is in fog");
+    if (/没有雾/.test(weak.zh) !== (min >= 45 && min < 65) || /no fog/.test(weak.en) !== (min >= 45 && min < 65)) flag("'no fog on your map' only when the weakest is half-lit");
+    if (/已点亮|已经点亮/.test(weak.zh) !== (min >= 65) || /lit too/.test(weak.en) !== (min >= 65)) flag("weakest 'lit too' only when all five are lit");
+    if (hi.length > 1 && !/ tie /.test(strong.en) || hi.length === 1 && !strong.en.startsWith("Your " + UI.en.dims[hi[0]] + " is ")) flag("English strongest agrees in number");
+    if (lo.length > 1 && !/ tie /.test(weak.en) || lo.length === 1 && !weak.en.startsWith("Your " + UI.en.dims[lo[0]] + " is ")) flag("English weakest agrees in number");
+  }
+  assert(Object.keys(bad).length === 0 && seen.size === 24, "strongest / weakest lines name every tie and follow the island state on all 59049 grid profiles (" +
+    seen.size + " state×count combinations)" + (Object.keys(bad).length ? ": " + JSON.stringify(bad) : ""));
+  const low = { breadth: 40, depth: 40, novelty: 30, dissent: 30, reach: 20 }, lowLines = S.extremeLines(low, S.resultCopy({ animal: "otter", scores: low }).strongest);
+  assert(S.isLowProfile(low) && lowLines[0].zh === "你的广度、深度并列相对较高（都是 40 分）。这些可以成为进一步探索的起点。" &&
+    lowLines[0].en === "Your Breadth and Depth tie as relatively higher (40 each). These can be starting points for further exploration." &&
+    lowLines[1].zh.startsWith("你的远望是最薄的一处（20 分）"), "low Otter keeps its own strongest line, with ties named");
 }
 /* Reviewed bilingual copy and its score claims form one contract. The grid
  * verifies the claims; exact copy/section checks catch edits even if both

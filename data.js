@@ -113,6 +113,7 @@
         "bridgeLabel": "桥：",
         "assessmentFog": "测评时，你的地图在{regions}雾最浓。",
         "assessmentDim": "测评时，你的地图在{regions}最暗。",
+        "assessmentEven": "测评时，你的五座岛分数相同，没有哪一处更暗。",
         "actionTargets": "本周从仍可用的行动中，安排了{regions}的练习。",
         "actionsEmpty": "本周已没有可选行动。",
         "forms": {
@@ -323,6 +324,7 @@
         "bridgeLabel": "Bridge: ",
         "assessmentFog": "At assessment, the fog on your map was thickest at {regions}.",
         "assessmentDim": "At assessment, your map was dimmest at {regions}.",
+        "assessmentEven": "At assessment, all five islands scored the same; none was dimmer.",
         "actionTargets": "This week's list draws from the remaining actions and covers {regions}.",
         "actionsEmpty": "No actions remain available this week.",
         "forms": {
@@ -2988,12 +2990,72 @@
   },
   "templates": {
     "strongest": {
-      "zh": "你的{dim}是全场最亮的一盏灯（{score} 分）。这是你的底气——破茧不是从零开始，你已经有了一块高地。",
-      "en": "Your {dim} is the brightest light in the room ({score}). That's your strong ground — breaking out doesn't start from zero; you already hold high ground."
+      "lit": {
+        "one": {
+          "zh": "你的{dims}是全场最亮的一盏灯（{score} 分）。这是你的底气——破茧不是从零开始，你已经有了一块高地。",
+          "en": "Your {dims} is the brightest light in the room ({score}). That's your strong ground — breaking out doesn't start from zero; you already hold high ground."
+        },
+        "many": {
+          "zh": "你的{dims}并列全场最亮（都是 {score} 分）。这是你的底气——破茧不是从零开始，你已经有了几块高地。",
+          "en": "Your {dims} tie for the brightest light in the room ({score} each). That's your strong ground — breaking out doesn't start from zero; you already hold high ground."
+        }
+      },
+      "half": {
+        "one": {
+          "zh": "你的{dims}是你地图上最亮的一处（{score} 分）：已经半亮，还没点亮。离点亮线最近的地方，是最省力的起点。",
+          "en": "Your {dims} is the brightest spot on your map ({score}): half-lit, not yet lit. The place closest to the line is the easiest place to start."
+        },
+        "many": {
+          "zh": "你的{dims}并列最亮（都是 {score} 分）：都已半亮，还没点亮。离点亮线最近的地方，是最省力的起点。",
+          "en": "Your {dims} tie for the brightest spot on your map ({score} each): half-lit, not yet lit. The places closest to the line are the easiest places to start."
+        }
+      },
+      "fog": {
+        "one": {
+          "zh": "你的{dims}是你地图上相对最亮的一处（{score} 分），虽然还在雾里。破茧不必从零开始：这就是你现成的起点。",
+          "en": "Your {dims} is the relatively brightest spot on your map ({score}), though still in fog. Breaking out needn't start from zero: this is the start you already have."
+        },
+        "many": {
+          "zh": "你的{dims}并列相对最亮（都是 {score} 分），虽然都还在雾里。破茧不必从零开始：这些就是你现成的起点。",
+          "en": "Your {dims} tie for the relatively brightest spot on your map ({score} each), though still in fog. Breaking out needn't start from zero: these are the starts you already have."
+        }
+      }
     },
     "weakest": {
-      "zh": "你的{dim}是最薄的一处（{score} 分）。这不是你的短板，是你的下一个入口——地图上雾最浓的地方，往往就是最好玩的地方。",
-      "en": "Your {dim} is the thinnest spot ({score}). That's not a weakness — it's your next entrance. The foggiest part of the map is usually where the fun is."
+      "fog": {
+        "one": {
+          "zh": "你的{dims}是最薄的一处（{score} 分）。这不是你的短板，是你的下一个入口——地图上雾最浓的地方，往往就是最好玩的地方。",
+          "en": "Your {dims} is the thinnest spot ({score}). That's not a weakness — it's your next entrance. The foggiest part of the map is usually where the fun is."
+        },
+        "many": {
+          "zh": "你的{dims}并列最薄（都是 {score} 分）。这不是你的短板，是你的下一批入口——地图上雾最浓的地方，往往就是最好玩的地方。",
+          "en": "Your {dims} tie for the thinnest spot ({score} each). That's not a weakness — they're your next entrances. The foggiest part of the map is usually where the fun is."
+        }
+      },
+      "half": {
+        "one": {
+          "zh": "你的{dims}是最薄的一处（{score} 分），不过已经半亮——你的地图上没有雾。这不是你的短板，是你的下一个入口：最暗的地方，往往藏着最多还没看过的东西。",
+          "en": "Your {dims} is the thinnest spot ({score}), though already half-lit — there's no fog on your map. That's not a weakness — it's your next entrance: the dimmest part of a map usually hides the most you haven't seen."
+        },
+        "many": {
+          "zh": "你的{dims}并列最薄（都是 {score} 分），不过都已半亮——你的地图上没有雾。这不是你的短板，是你的下一批入口：最暗的地方，往往藏着最多还没看过的东西。",
+          "en": "Your {dims} tie for the thinnest spot ({score} each), though all half-lit — there's no fog on your map. That's not a weakness — they're your next entrances: the dimmest part of a map usually hides the most you haven't seen."
+        }
+      },
+      "lit": {
+        "one": {
+          "zh": "你的{dims}是五座岛里最暗的一处（{score} 分），但也已经点亮。这里不缺入口，缺的是保持：别让它慢慢暗回去。",
+          "en": "Your {dims} is the dimmest of your five ({score}), but lit too. It doesn't need an entrance; it needs keeping — don't let it slowly dim."
+        },
+        "many": {
+          "zh": "你的{dims}并列五座岛里最暗（都是 {score} 分），但也都已点亮。这里不缺入口，缺的是保持：别让它们慢慢暗回去。",
+          "en": "Your {dims} tie for the dimmest of your five ({score} each), but they're lit too. They don't need an entrance; they need keeping — don't let them slowly dim."
+        }
+      }
+    },
+    "even": {
+      "zh": "你的五个维度同分（都是 {score} 分）：没有哪一处更亮，也没有哪一处更薄。",
+      "en": "All five of your dimensions score the same ({score}): none is brighter, none is thinner."
     }
   }
 };
@@ -3076,7 +3138,12 @@
     strengths: { zh: "这张地图提供了一份起点记录；相对较高的维度可作为探索其他领域的桥梁。", en: "This map gives you a starting point. Your relatively higher dimensions can serve as bridges into other areas." },
     blindspot: { zh: "多个区域仍待探索，先从最弱的一维开始，不必同时点亮所有岛屿。", en: "Several regions still need exploration. Start with the weakest dimension; you need not light every island at once." },
     first_step: { zh: "优先探索最弱的维度；如果本周还有可选行动，就选一项完成，观察地图的变化。", en: "Prioritize your weakest dimension; if this week's list still has an available action, finish one and see how your map changes." },
-    strongest: { zh: "你的{dim}相对较高（{score} 分）。这可以成为进一步探索的起点。", en: "Your {dim} is relatively higher ({score}). This can be a starting point for further exploration." }
+    /* replaces ANALYSIS.templates.strongest whatever the top island's state:
+     * a low Otter's top may be half-lit or in fog, never lit */
+    strongest: {
+      one: { zh: "你的{dims}相对较高（{score} 分）。这可以成为进一步探索的起点。", en: "Your {dims} is relatively higher ({score}). This can be a starting point for further exploration." },
+      many: { zh: "你的{dims}并列相对较高（都是 {score} 分）。这些可以成为进一步探索的起点。", en: "Your {dims} tie as relatively higher ({score} each). These can be starting points for further exploration." }
+    }
   };
   return { UI: UI, QUESTIONS: QUESTIONS, ANIMALS: ANIMALS, ANALYSIS: ANALYSIS, LOW_OTTER: LOW_OTTER,
            PEAK_OTTER: PEAK_OTTER, ALL_LIT_OTTER: ALL_LIT_OTTER, UNEVEN_OTTER: UNEVEN_OTTER, SCORING: SCORING,

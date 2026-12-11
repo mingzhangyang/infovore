@@ -447,6 +447,25 @@
     return { dims: dims, state: mapState(scores[dims[0]]) };
   }
 
+  /* The analysis card's strongest / weakest lines. Every tied dimension is
+   * named, and the wording follows that island's real state: a fog island is
+   * never "high ground", a half-lit or lit one never "the foggiest". `strong`
+   * replaces the strongest templates (the low Otter has its own). */
+  function extremeLines(scores, strong) {
+    var T = data.ANALYSIS.templates, hi = tiedAt(scores, "max"), lo = tiedAt(scores, "min");
+    function line(tpl, dims) {
+      var o = {};
+      ["zh", "en"].forEach(function (loc) {
+        o[loc] = tpl[loc].replace("{dims}", joinDims(dims, loc)).replace("{score}", scores[dims[0]]);
+      });
+      return o;
+    }
+    function count(dims) { return dims.length > 1 ? "many" : "one"; }
+    if (hi.length === DIMS.length) return [line(T.even, hi)];
+    return [line((strong || T.strongest[mapState(scores[hi[0]])])[count(hi)], hi),
+            line(T.weakest[mapState(scores[lo[0]])][count(lo)], lo)];
+  }
+
   function resultCopy(r) {
     var animal = data.ANIMALS[r.animal];
     if (r.animal !== "otter") return animal;
@@ -495,6 +514,7 @@
     MAX: MAX, computeResult: computeResult, assignAnimal: assignAnimal, scoreBreakdown: scoreBreakdown,
     VERSION: VERSION, versionOf: versionOf, questionsFor: questionsFor, revisionsAfter: revisionsAfter,
     rescore: rescore, leadingDims: leadingDims, joinDims: joinDims, joinNames: joinNames, weakestNote: weakestNote,
+    extremeLines: extremeLines,
     bandOf: bandOf, mapState: mapState, mapLevel: mapLevel, ACTED_BONUS: ACTED_BONUS,
     isLowProfile: isLowProfile, sortedDims: sortedDims, actionListFor: actionListFor,
     expeditionFor: expeditionFor, actedDims: actedDims, migrateLegacyActions: migrateLegacyActions,
