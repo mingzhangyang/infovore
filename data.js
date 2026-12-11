@@ -111,7 +111,11 @@
         "meta": "距离 {step} 步 · 约 {min} 分钟 · {form}",
         "doneLabel": "完成标准：",
         "bridgeLabel": "桥：",
-        "because": "因为「{region}」是你地图上雾最浓的一处。",
+        "assessmentFog": "测评时，你的地图在{regions}雾最浓。",
+        "assessmentDim": "测评时，你的地图在{regions}最暗。",
+        "assessmentEven": "测评时，你的五座岛分数相同，没有哪一处更暗。",
+        "actionTargets": "本周从仍可用的行动中，安排了{regions}的练习。",
+        "actionsEmpty": "本周已没有可选行动。",
         "forms": {
           "read": "读",
           "watch": "看",
@@ -318,7 +322,11 @@
         "meta": "{step}-step distance · about {min} min · {form}",
         "doneLabel": "Done when: ",
         "bridgeLabel": "Bridge: ",
-        "because": "Because \"{region}\" is the foggiest part of your map.",
+        "assessmentFog": "At assessment, the fog on your map was thickest at {regions}.",
+        "assessmentDim": "At assessment, your map was dimmest at {regions}.",
+        "assessmentEven": "At assessment, all five islands scored the same; none was dimmer.",
+        "actionTargets": "This week's list draws from the remaining actions and covers {regions}.",
+        "actionsEmpty": "No actions remain available this week.",
         "forms": {
           "read": "read",
           "watch": "watch",
@@ -2662,8 +2670,8 @@
         "en": "Speed. By the time you've thought it through down below, the surface world has moved on. You tend to arrive late to what's happening now."
       },
       "map_shape": {
-        "zh": "深处一片极亮极密，远处也看得见轮廓；最暗的是水面——正在发生的热点。",
-        "en": "One deep region intensely lit, the distance visible too; darkest is the surface — what's happening right now."
+        "zh": "深处一片亮光，远处也看得见轮廓。",
+        "en": "The depths are lit, and the distant outlines are visible too."
       },
       "first_step": {
         "zh": "推一件正在发生的远方小事（非大事），限时 5 分钟看完就走，练「浮上来透口气」。",
@@ -2693,8 +2701,8 @@
         "en": "Depth. Your saved list is your second brain and your graveyard — \"saved\" is not \"seen,\" and you know it."
       },
       "map_shape": {
-        "zh": "亮点遍地但全是浅滩，没有一处深水区。",
-        "en": "Lit everywhere, but all shallows; no deep water anywhere."
+        "zh": "主题大陆亮成一片，但全是浅滩，没有一处深水区。",
+        "en": "The topic continents lit wide, but all shallows; no deep water anywhere."
       },
       "first_step": {
         "zh": "不给新东西。从你的收藏夹里捞一篇存了最久的，真的读完——点亮你的第一个深水点。",
@@ -2724,8 +2732,8 @@
         "en": "People. You rarely enter the crowd and listen to anyone speak in person — you study viewpoints far more than you meet people."
       },
       "map_shape": {
-        "zh": "冷门区域点点星光，主干道（大众话题与身边人）反而是暗的。",
-        "en": "Scattered lights in obscure regions; the main roads — common topics, nearby people — stay dark."
+        "zh": "深处亮着，边缘也有光；主题大陆尚未完全点亮。",
+        "en": "The depths are lit, light reaches the edges too; the topic continents are not fully lit."
       },
       "first_step": {
         "zh": "推一个普通人的亲历讲述（非专家、非冷门题材），练「听人说话」。",
@@ -2755,8 +2763,8 @@
         "en": "Commitment. Understanding everything can mean never standing anywhere or tending one patch. Your map is all roads and no home."
       },
       "map_shape": {
-        "zh": "线路四通八达，但没有一个节点特别亮。",
-        "en": "Routes everywhere; no single node shines."
+        "zh": "边缘地带和对岸都亮着，主题大陆也至少半亮——这是一张路很多的地图。",
+        "en": "The edges and the opposite shore lit, the topic continents at least half-lit — a map with many roads."
       },
       "first_step": {
         "zh": "推一个需要表态的题：看完必须选「我认同 / 我不认同」并写一句理由，练落脚。",
@@ -2786,8 +2794,8 @@
         "en": "Distance and dissent. How people outside the group live, and what is said beyond the group's consensus, barely have a door into your world."
       },
       "map_shape": {
-        "zh": "中心一小圈极亮，边缘陡然全黑，像一座岛的夜灯。",
-        "en": "A tiny, bright center; darkness falling off a cliff at the edges."
+        "zh": "可见范围收得很近，对岸尚未完全点亮。",
+        "en": "The visible radius is pulled in close; the opposite shore is not fully lit."
       },
       "first_step": {
         "zh": "推蚁丘外「一条街」的东西：同城但不同人群的生活（比如夜班司机），距离 1 步，不吓人。",
@@ -2817,8 +2825,8 @@
         "en": "Landing. You can recite distant suffering in detail and know surprisingly little about the lives around you; big narratives full, small days empty."
       },
       "map_shape": {
-        "zh": "远处大陆都亮着，正中心（本地与身边）是一块安静的雾。",
-        "en": "Distant continents lit; the very center — local, nearby — a quiet fog."
+        "zh": "可见范围一直亮到远处，主题大陆也至少半亮。",
+        "en": "The visible radius is lit far out, and the topic continents are at least half-lit."
       },
       "first_step": {
         "zh": "推本地题：你自己城市里一个正在消失的老行当，练「低头看」。",
@@ -2848,8 +2856,8 @@
         "en": "Everything beyond the well's mouth: neighboring fields, ordinary people's worlds, beauty unrelated to your work. Your risk isn't ignorance — it's assuming there's nothing worth seeing out there."
       },
       "map_shape": {
-        "zh": "一个点亮到发白，其余整张图是雾——反差全场最大，所以这一型的地图最有冲击力。",
-        "en": "One point lit white-hot; the rest of the map fog — the strongest contrast of any type, which makes this map the most striking."
+        "zh": "深处亮着，主题大陆还在雾里，边缘地带尚未完全点亮。",
+        "en": "The depths are lit; the topic continents are in fog, and the edges are not fully lit."
       },
       "first_step": {
         "zh": "只推相邻学科（距离 1 步）：物理学家推一篇天文学史，程序员推一篇语言学趣谈。绝不能第一步就空降远方。",
@@ -2879,8 +2887,8 @@
         "en": "A main axis. People who like everything struggle to answer \"what do you care about most?\""
       },
       "map_shape": {
-        "zh": "大面积半亮，雾很少，但也没有特别亮的点。",
-        "en": "Broadly half-lit, little fog, no brilliant point."
+        "zh": "五座岛都半亮，没有全雾，也没有完全点亮的岛。",
+        "en": "All five islands are half-lit; none is fully fogged or fully lit."
       },
       "first_step": {
         "zh": "不推远方，推深度：在你最常看的主题里读一篇最硬的长文，挖出你的第一座山。",
@@ -2982,12 +2990,72 @@
   },
   "templates": {
     "strongest": {
-      "zh": "你的{dim}是全场最亮的一盏灯（{score} 分）。这是你的底气——破茧不是从零开始，你已经有了一块高地。",
-      "en": "Your {dim} is the brightest light in the room ({score}). That's your strong ground — breaking out doesn't start from zero; you already hold high ground."
+      "lit": {
+        "one": {
+          "zh": "你的{dims}是全场最亮的一盏灯（{score} 分）。这是你的底气——破茧不是从零开始，你已经有了一块高地。",
+          "en": "Your {dims} is the brightest light in the room ({score}). That's your strong ground — breaking out doesn't start from zero; you already hold high ground."
+        },
+        "many": {
+          "zh": "你的{dims}并列全场最亮（都是 {score} 分）。这是你的底气——破茧不是从零开始，你已经有了几块高地。",
+          "en": "Your {dims} tie for the brightest light in the room ({score} each). That's your strong ground — breaking out doesn't start from zero; you already hold high ground."
+        }
+      },
+      "half": {
+        "one": {
+          "zh": "你的{dims}是你地图上最亮的一处（{score} 分）：已经半亮，还没点亮。离点亮线最近的地方，是最省力的起点。",
+          "en": "Your {dims} is the brightest spot on your map ({score}): half-lit, not yet lit. The place closest to the line is the easiest place to start."
+        },
+        "many": {
+          "zh": "你的{dims}并列最亮（都是 {score} 分）：都已半亮，还没点亮。离点亮线最近的地方，是最省力的起点。",
+          "en": "Your {dims} tie for the brightest spot on your map ({score} each): half-lit, not yet lit. The places closest to the line are the easiest places to start."
+        }
+      },
+      "fog": {
+        "one": {
+          "zh": "你的{dims}是你地图上相对最亮的一处（{score} 分），虽然还在雾里。破茧不必从零开始：这就是你现成的起点。",
+          "en": "Your {dims} is the relatively brightest spot on your map ({score}), though still in fog. Breaking out needn't start from zero: this is the start you already have."
+        },
+        "many": {
+          "zh": "你的{dims}并列相对最亮（都是 {score} 分），虽然都还在雾里。破茧不必从零开始：这些就是你现成的起点。",
+          "en": "Your {dims} tie for the relatively brightest spot on your map ({score} each), though still in fog. Breaking out needn't start from zero: these are the starts you already have."
+        }
+      }
     },
     "weakest": {
-      "zh": "你的{dim}是最薄的一处（{score} 分）。这不是你的短板，是你的下一个入口——地图上雾最浓的地方，往往就是最好玩的地方。",
-      "en": "Your {dim} is the thinnest spot ({score}). That's not a weakness — it's your next entrance. The foggiest part of the map is usually where the fun is."
+      "fog": {
+        "one": {
+          "zh": "你的{dims}是最薄的一处（{score} 分）。这不是你的短板，是你的下一个入口——地图上雾最浓的地方，往往就是最好玩的地方。",
+          "en": "Your {dims} is the thinnest spot ({score}). That's not a weakness — it's your next entrance. The foggiest part of the map is usually where the fun is."
+        },
+        "many": {
+          "zh": "你的{dims}并列最薄（都是 {score} 分）。这不是你的短板，是你的下一批入口——地图上雾最浓的地方，往往就是最好玩的地方。",
+          "en": "Your {dims} tie for the thinnest spot ({score} each). That's not a weakness — they're your next entrances. The foggiest part of the map is usually where the fun is."
+        }
+      },
+      "half": {
+        "one": {
+          "zh": "你的{dims}是最薄的一处（{score} 分），不过已经半亮——你的地图上没有雾。这不是你的短板，是你的下一个入口：最暗的地方，往往藏着最多还没看过的东西。",
+          "en": "Your {dims} is the thinnest spot ({score}), though already half-lit — there's no fog on your map. That's not a weakness — it's your next entrance: the dimmest part of a map usually hides the most you haven't seen."
+        },
+        "many": {
+          "zh": "你的{dims}并列最薄（都是 {score} 分），不过都已半亮——你的地图上没有雾。这不是你的短板，是你的下一批入口：最暗的地方，往往藏着最多还没看过的东西。",
+          "en": "Your {dims} tie for the thinnest spot ({score} each), though all half-lit — there's no fog on your map. That's not a weakness — they're your next entrances: the dimmest part of a map usually hides the most you haven't seen."
+        }
+      },
+      "lit": {
+        "one": {
+          "zh": "你的{dims}是五座岛里最暗的一处（{score} 分），但也已经点亮。这里不缺入口，缺的是保持：别让它慢慢暗回去。",
+          "en": "Your {dims} is the dimmest of your five ({score}), but lit too. It doesn't need an entrance; it needs keeping — don't let it slowly dim."
+        },
+        "many": {
+          "zh": "你的{dims}并列五座岛里最暗（都是 {score} 分），但也都已点亮。这里不缺入口，缺的是保持：别让它们慢慢暗回去。",
+          "en": "Your {dims} tie for the dimmest of your five ({score} each), but they're lit too. They don't need an entrance; they need keeping — don't let them slowly dim."
+        }
+      }
+    },
+    "even": {
+      "zh": "你的五个维度同分（都是 {score} 分）：没有哪一处更亮，也没有哪一处更薄。",
+      "en": "All five of your dimensions score the same ({score}): none is brighter, none is thinner."
     }
   }
 };
@@ -3014,11 +3082,14 @@
     ]
   };
 
-  /* Otter is the fallback type, so its own copy (balanced, nothing lit)
-   * rarely fits. scoring.resultCopy picks: LOW_OTTER for a low profile,
-   * ALL_LIT_OTTER when all five islands are lit, otherwise PEAK_OTTER,
-   * whose wording follows the real island states: {peak} = lit dimensions,
-   * {low} = the weakest, called fog only when it is below 45. */
+  /* Otter is the fallback type; its own copy fits only a balanced map
+   * (all five dimensions 45–64). scoring.resultCopy picks, in order:
+   * LOW_OTTER (average < 45, nothing lit), ALL_LIT_OTTER (all five lit),
+   * UNEVEN_OTTER (nothing lit, some fog), PEAK_OTTER (some lit). Every
+   * personal map shape is built island by island from PEAK_OTTER.map.
+   * {peak} = lit dimensions, {low} = every dimension tied for lowest
+   * (called fog only below 45), {top} = every dimension tied for highest.
+   * Wording is count-neutral so ties and single islands read correctly. */
   var PEAK_OTTER = {
     tagline: { zh: "你已经有了一座自己的山。", en: "You already have a mountain of your own." },
     verdict: {
@@ -3031,35 +3102,50 @@
       half: { zh: "{dims}半亮", en: "{dims} half-lit" },
       fog: { zh: "{dims}还在雾里", en: "{dims} still in fog" },
       sep: { zh: "，", en: "; " },
-      end: { zh: "——还没连成哪一种动物的典型形状。", en: " — not yet any one animal's typical shape." }
+      end: { zh: "——还没连成哪一种动物的典型形状。", en: " — not yet any one animal's typical shape." },
+      endNoLit: { zh: "——还没有一座岛完全点亮。", en: " — no island fully lit yet." }
     },
     blindspot: {
-      fog: { zh: "{low}。这是你地图上雾最浓的一处——有了高地的人，最容易一直待在高地上，让这一块留在雾里。", en: "{low}. It's the foggiest part of your map — people with high ground find it easiest to stay up there and leave this part in fog." },
-      half: { zh: "{low}。这是你地图上最暗的一处，还只是半亮——有了高地的人，最容易一直待在高地上，让这一块停在半亮。", en: "{low}. It's the dimmest part of your map, only half-lit — people with high ground find it easiest to stay up there and leave this part half in shadow." }
+      fog: { zh: "{low}。这是你地图上雾最浓的地方——有了高地的人，最容易一直待在高地上，让雾留在那里。", en: "{low}: where the fog on your map is thickest — people with high ground find it easiest to stay up there and leave the fog where it is." },
+      half: { zh: "{low}。这是你地图上最暗的地方，还只是半亮——有了高地的人，最容易一直待在高地上，让那里停在半亮。", en: "{low}: where your map is dimmest, only half-lit — people with high ground find it easiest to stay up there and leave the half-light where it is." }
     },
     first_step: {
       fog: { zh: "从雾最浓的{low}开始：一次小行动就够，不必把每座岛同时点亮。", en: "Start where the fog is thickest, {low}: one small action is enough; you don't have to light every island at once." },
       half: { zh: "从最暗的{low}开始：一次小行动就够，不必同时照顾每座岛。", en: "Start with the dimmest, {low}: one small action is enough; you don't have to tend every island at once." }
     }
   };
+  /* No island lit, average at least 45, but some fog: the balanced Otter
+   * copy ("open to deep and shallow, agreeable or not") would contradict
+   * the foggy dimensions. */
+  var UNEVEN_OTTER = {
+    tagline: { zh: "你的地图有半亮，也有雾。", en: "Your map has half-light and fog." },
+    verdict: { zh: "还没有一处真正亮起来，明暗也还不匀：半亮和雾都有。你的地图还没长成哪一种动物的典型形状，所以先归在水獭——下一步不必更匀，先让一处亮起来就好。", en: "Nothing is truly lit yet, and the map is uneven: there's both half-light and fog. Your map hasn't grown into any one animal's typical shape, so you're filed under Otter for now — the next step isn't evening it out, just getting one place lit." },
+    strengths: { zh: "离点亮线最近的是{top}：这是最省力的起点", en: "closest to the line: {top} — the easiest place to start" },
+    blindspot: { zh: "{low}。这是你地图上雾最浓的地方，也是离点亮线最远的地方。", en: "{low}: where the fog on your map is thickest, and farthest from the line." },
+    first_step: { zh: "从雾最浓的{low}开始：一次小行动就够，不必把每座岛同时点亮。", en: "Start where the fog is thickest, {low}: one small action is enough; you don't have to light every island at once." }
+  };
   var ALL_LIT_OTTER = {
     tagline: { zh: "五座岛都亮着。", en: "All five islands are lit." },
     verdict: { zh: "五座岛都已经点亮了。你没长成哪一种动物的典型形状，不是因为缺了什么，是因为哪一处都不短——水獭在这里的意思是「样样都亮」。", en: "All five islands are already lit. You haven't grown into any one animal's typical shape, not because something is missing but because nothing is short — here, Otter means \"lit everywhere\"." },
     strengths: { zh: "五维都在点亮线以上：哪一处都可以是你往外走的桥", en: "all five dimensions above the line: any of them can be your bridge outward" },
-    blindspot: { zh: "{low}。五座岛里它最暗，虽然也已点亮——哪儿都亮的人，最容易停在「哪儿都还行」。", en: "{low}. The dimmest of your five, though lit too — people lit everywhere find it easiest to stop at \"good enough\" everywhere." },
+    blindspot: { zh: "{low}。五座岛里这里最暗，虽然也已点亮——哪儿都亮的人，最容易停在「哪儿都还行」。", en: "{low}: the dimmest of your five, though lit too — people lit everywhere find it easiest to stop at \"good enough\" everywhere." },
     map_shape: { zh: "五座岛全部点亮，没有雾。", en: "All five islands lit; no fog." },
     first_step: { zh: "地图上已经没有雾：本周行动单是用来守住这片亮的，挑一条做完就好。", en: "There's no fog left on your map: this week's action list is for keeping it bright — finish any one item." }
   };
 
   var LOW_OTTER = {
-    map_shape: { zh: "测量时没有完全点亮的岛屿，多数区域仍在雾中；半亮的区域是探索的起点。", en: "At assessment no island was fully lit. Much of the map was foggy; any half-lit regions are starting points for exploration." },
     verdict: { zh: "五维整体仍处在较低水平，水獭是暂时的归类，并不代表均衡成熟。", en: "Your five dimensions are still low overall. Otter is a provisional classification, not evidence of a mature balance." },
     strengths: { zh: "这张地图提供了一份起点记录；相对较高的维度可作为探索其他领域的桥梁。", en: "This map gives you a starting point. Your relatively higher dimensions can serve as bridges into other areas." },
     blindspot: { zh: "多个区域仍待探索，先从最弱的一维开始，不必同时点亮所有岛屿。", en: "Several regions still need exploration. Start with the weakest dimension; you need not light every island at once." },
-    first_step: { zh: "从本周行动单中选一项针对最弱维度的小行动，完成后观察地图的变化。", en: "Choose one small action for your weakest dimension from this week's list, then see how your map changes." },
-    strongest: { zh: "你的{dim}相对较高（{score} 分）。这可以成为进一步探索的起点。", en: "Your {dim} is relatively higher ({score}). This can be a starting point for further exploration." }
+    first_step: { zh: "优先探索最弱的维度；如果本周还有可选行动，就选一项完成，观察地图的变化。", en: "Prioritize your weakest dimension; if this week's list still has an available action, finish one and see how your map changes." },
+    /* replaces ANALYSIS.templates.strongest whatever the top island's state:
+     * a low Otter's top may be half-lit or in fog, never lit */
+    strongest: {
+      one: { zh: "你的{dims}相对较高（{score} 分）。这可以成为进一步探索的起点。", en: "Your {dims} is relatively higher ({score}). This can be a starting point for further exploration." },
+      many: { zh: "你的{dims}并列相对较高（都是 {score} 分）。这些可以成为进一步探索的起点。", en: "Your {dims} tie as relatively higher ({score} each). These can be starting points for further exploration." }
+    }
   };
   return { UI: UI, QUESTIONS: QUESTIONS, ANIMALS: ANIMALS, ANALYSIS: ANALYSIS, LOW_OTTER: LOW_OTTER,
-           PEAK_OTTER: PEAK_OTTER, ALL_LIT_OTTER: ALL_LIT_OTTER, SCORING: SCORING,
+           PEAK_OTTER: PEAK_OTTER, ALL_LIT_OTTER: ALL_LIT_OTTER, UNEVEN_OTTER: UNEVEN_OTTER, SCORING: SCORING,
            DIMENSIONS: ["breadth", "depth", "novelty", "dissent", "reach"] };
 });

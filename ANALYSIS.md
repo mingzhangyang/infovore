@@ -100,14 +100,18 @@ Tone: interpretations describe what is, without labeling the person; every actio
 
 ## 二、最强维 / 最弱维 专属评语 / Strongest & Weakest Dimension Verdicts
 
-结果页自动挑出分数最高维与最低维（并列时取先达到者），各给一段：
+结果页自动挑出分数最高维与最低维，各给一段。并列时全部点名（「你的深度、远望并列全场最亮（都是 70 分）」），英文同步改用复数；五维同分时只给一句「五个维度同分」。措辞跟着这一维的真实岛屿状态走，不说分数不支持的话〔2026-12-11 修订：原先并列时只取先达到者；最弱维即使已半亮、甚至五维全亮，也一律说「地图上雾最浓的地方」；最强维即使还在雾里，也一律说「你已经有了一块高地」〕。完整文案在 `data.js` 的 `ANALYSIS.templates`，由 `scoring.extremeLines` 选用；低档水獭的最强维另用 `LOW_OTTER.strongest`（「相对较高」）。`test.mjs` 在 9⁵ 组分数上逐条核对。
 
-- **最强维模板 / Strongest:**
-  - ZH：「你的 {维度名} 是全场最亮的一盏灯（{分数} 分）。这是你的底气——破茧不是从零开始，你已经有了一块高地。」
-  - EN: "Your {dimension} is the brightest light in the room ({score}). That's your strong ground — breaking out doesn't start from zero; you already hold high ground."
-- **最弱维模板 / Weakest:**
-  - ZH：「你的 {维度名} 是最薄的一处（{分数} 分）。这不是你的短板，是你的下一个入口——地图上雾最浓的地方，往往就是最好玩的地方。」
-  - EN: "Your {dimension} is the thinnest spot ({score}). That's not a weakness — it's your next entrance. The foggiest part of the map is usually where the fun is."
+The page picks the highest- and lowest-scoring dimensions. Ties are all named (plural in English); if all five tie, a single "all five score the same" line replaces both. Wording follows the island's real state (revised 2026-12-11: ties used to name only the first dimension; the weakest was always "the foggiest part of the map" even when half-lit or lit, and the strongest always "high ground" even in fog).
+
+- **最强维 / Strongest**（以单数为例 / singular shown）:
+  - 点亮（≥ 65）/ lit — ZH：「你的 {维度名} 是全场最亮的一盏灯（{分数} 分）。这是你的底气——破茧不是从零开始，你已经有了一块高地。」EN: "Your {dimension} is the brightest light in the room ({score}). That's your strong ground — breaking out doesn't start from zero; you already hold high ground."
+  - 半亮（45–64）/ half-lit — ZH：「你的 {维度名} 是你地图上最亮的一处（{分数} 分）：已经半亮，还没点亮。离点亮线最近的地方，是最省力的起点。」EN: "Your {dimension} is the brightest spot on your map ({score}): half-lit, not yet lit. The place closest to the line is the easiest place to start."
+  - 雾（< 45）/ fog — ZH：「你的 {维度名} 是你地图上相对最亮的一处（{分数} 分），虽然还在雾里。破茧不必从零开始：这就是你现成的起点。」EN: "Your {dimension} is the relatively brightest spot on your map ({score}), though still in fog. Breaking out needn't start from zero: this is the start you already have."
+- **最弱维 / Weakest**（以单数为例 / singular shown）:
+  - 雾（< 45）/ fog — ZH：「你的 {维度名} 是最薄的一处（{分数} 分）。这不是你的短板，是你的下一个入口——地图上雾最浓的地方，往往就是最好玩的地方。」EN: "Your {dimension} is the thinnest spot ({score}). That's not a weakness — it's your next entrance. The foggiest part of the map is usually where the fun is."
+  - 半亮（45–64）/ half-lit — ZH：「你的 {维度名} 是最薄的一处（{分数} 分），不过已经半亮——你的地图上没有雾。这不是你的短板，是你的下一个入口：最暗的地方，往往藏着最多还没看过的东西。」EN: "Your {dimension} is the thinnest spot ({score}), though already half-lit — there's no fog on your map. That's not a weakness — it's your next entrance: the dimmest part of a map usually hides the most you haven't seen."
+  - 点亮（五维全亮）/ lit (all five lit) — ZH：「你的 {维度名} 是五座岛里最暗的一处（{分数} 分），但也已经点亮。这里不缺入口，缺的是保持：别让它慢慢暗回去。」EN: "Your {dimension} is the dimmest of your five ({score}), but lit too. It doesn't need an entrance; it needs keeping — don't let it slowly dim."
 
 ---
 
@@ -136,7 +140,7 @@ Tone: interpretations describe what is, without labeling the person; every actio
 
 ## 五、落地清单（代码侧）/ Implementation Notes
 
-- 文案走 key：`analysis.<dim>.high|mid|low`、`analysis.action.<dim>.<1|2>`、`analysis.strongest|weakest`、`analysis.keep.<dim>`；计分与判定逻辑不动，行动单由现有 5 维分数直接生成，不加新题。
+- 文案走 key：`analysis.<dim>.high|mid|low`、`analysis.action.<dim>.<1|2>`、`ANALYSIS.templates.strongest|weakest.<lit|half|fog>.<one|many>`、`ANALYSIS.templates.even`、`analysis.keep.<dim>`；计分与判定逻辑不动，行动单由现有 5 维分数直接生成，不加新题。
 - 结果页新增一节「你的分析」+ 一节「本周行动单（3 条）」；行动单与分享卡无关，不上卡面（卡面保持动物 + 判词 + 盲区）。
 - 待 MZ 审：逐维解读的语气（现在偏温和直接）、行动的难度（现在都控制在 5–20 分钟内）、「守成单」是否需要。
 

@@ -364,10 +364,10 @@
     html += '<div class="card blindspot"><h2>' + esc(t("result.blindspotTitle")) + "</h2><p>" + esc(a.blindspot[loc]) + "</p></div>";
 
     /* analysis: strongest / weakest, then each dimension's band reading */
-    var desc = S.sortedDims(r.scores, false), asc = S.sortedDims(r.scores, true);
     html += '<div class="card"><h2>' + esc(t("analysis.title")) + "</h2>";
-    html += '<p class="analysis-line">' + esc(fmt((a.strongest || ANALYSIS.templates.strongest)[loc], { dim: t("dims." + desc[0]), score: r.scores[desc[0]] })) + "</p>";
-    html += '<p class="analysis-line">' + esc(fmt(ANALYSIS.templates.weakest[loc], { dim: t("dims." + asc[0]), score: r.scores[asc[0]] })) + "</p>";
+    S.extremeLines(r.scores, a.strongest).forEach(function (line) {
+      html += '<p class="analysis-line">' + esc(line[loc]) + "</p>";
+    });
     html += '<h3 class="sub">' + esc(t("result.dimsTitle")) + "</h3>";
     var why = S.scoreBreakdown(r.answers, r.scores, S.versionOf(r));
     if (whyOpen.ts !== r.ts) whyOpen = { ts: r.ts, dims: {} };
@@ -384,7 +384,17 @@
     /* weekly action list, drawn from the library */
     html += '<div class="card"><h2>' + esc(t("analysis.actionsTitle")) + "</h2>";
     if (list.keep) html += '<p class="note">' + esc(t("analysis.keepIntro")) + "</p>";
-    else html += '<p class="note">' + esc(fmt(t("library.because"), { region: regionName(asc[0]) })) + "</p>";
+    else {
+      var weak = S.weakestNote(r.scores), quote = loc === "zh" ? ["「", "」"] : ["\u201c", "\u201d"];
+      var regionList = function (dims) {
+        return S.joinNames(dims.map(function (d) { return quote[0] + regionName(d) + quote[1]; }), loc);
+      };
+      var targets = list.items.map(function (it) { return it.dim; }).filter(function (d, i, all) { return all.indexOf(d) === i; });
+      var assessment = weak.dims.length === DIMS.length ? t("library.assessmentEven") :
+        fmt(t(weak.state === "fog" ? "library.assessmentFog" : "library.assessmentDim"), { regions: regionList(weak.dims) });
+      var recommendation = targets.length ? fmt(t("library.actionTargets"), { regions: regionList(targets) }) : t("library.actionsEmpty");
+      html += '<p class="note">' + esc(assessment + (loc === "zh" ? "" : " ") + recommendation) + "</p>";
+    }
     html += '<div class="action-list">';
     list.items.forEach(function (it) {
       var checked = !!store.done[it.id];

@@ -380,7 +380,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **Verdict EN:** You don't graze — you dive. While others skim the surface, you sink thousands of meters: a book finished, a story traced to its source, a question carried around for a week. Your world isn't wide, but it is deep, and quiet.
 - **强项 / Strengths：** 深度高、能独处思考、不被热闹带走 / depth, solitary thinking, immune to hype
 - **盲区 / Blind spot：** 速度。你在深处想明白的时候，水面上世界已经换了一茬。正在发生的事，你容易迟到。/ Speed. By the time you've thought it through down below, the surface world has moved on. You tend to arrive late to what's happening now.
-- **地图初始形态 / Initial map：** 深处一片极亮极密，远处也看得见轮廓；最暗的是水面——正在发生的热点。/ One deep region intensely lit, the distance visible too; darkest is the surface — what's happening right now.
+- **地图初始形态 / Initial map：** 深处一片亮光，远处也看得见轮廓。/ The depths are lit, and the distant outlines are visible too.〔2026-12-11 修订：去掉「最暗的是水面——正在发生的热点」，测评没有单独测量这一项，判定规则也不保证它最暗。〕
 - **第一探 / First expedition：** 推一件正在发生的远方小事（非大事），限时 5 分钟看完就走，练「浮上来透口气」。/ A small faraway story happening right now, five minutes, then surface.
 
 ### 2. 蜂鸟 Hummingbird — 稀有度 18%
@@ -389,7 +389,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **Verdict EN:** You visit a hundred flowers a day. Every trend, every field — you know all the addresses and hear everything first. Your problem isn't range, it's landing: you've tasted every flower; which one is yours?
 - **强项 / Strengths：** 广度极高、反应快、天然抗茧 / huge breadth, fast, naturally bubble-resistant on topics
 - **盲区 / Blind spot：** 深度。收藏夹是你的第二大脑，也是你的坟墓——存了等于看过，是你最熟练的自我欺骗。/ Depth. Your saved list is your second brain and your graveyard — "saved" is not "seen," and you know it.
-- **地图初始形态 / Initial map：** 亮点遍地但全是浅滩，没有一处深水区。/ Lit everywhere, but all shallows; no deep water anywhere.
+- **地图初始形态 / Initial map：** 主题大陆亮成一片，但全是浅滩，没有一处深水区。/ The topic continents lit wide, but all shallows; no deep water anywhere.〔2026-12-11 修订：原句「亮点遍地」暗示五座岛都亮，判定规则只保证广度 ≥ 70、深度 ≤ 40。〕
 - **第一探 / First expedition：** 不给新东西。从你的收藏夹里捞一篇存了最久的，真的读完——点亮你的第一个深水点。/ Nothing new: pull the oldest item you've saved and actually finish it — light your first deep point.
 
 ### 3. 猫头鹰 Owl — 稀有度 11%
@@ -398,7 +398,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **Verdict EN:** Your eyes open at night. Neglected corners, obscure subjects, the long read nobody shares — you savor them all, and you trust only your own eyes. Your world is distinctive; so distinctive that sometimes you're its only resident.
 - **强项 / Strengths：** 新奇耐受高、观察细、独立 / high novelty tolerance, sharp observation, independence
 - **盲区 / Blind spot：** 人群。你很少走进热闹里听人当面说话——观点你研究得多，活人你接触得少。/ People. You rarely enter the crowd and listen to anyone speak in person — you study viewpoints far more than you meet people.
-- **地图初始形态 / Initial map：** 冷门区域点点星光，主干道（大众话题与身边人）反而是暗的。/ Scattered lights in obscure regions; the main roads — common topics, nearby people — stay dark.
+- **地图初始形态 / Initial map：** 深处亮着，边缘也有光；主题大陆尚未完全点亮。/ The depths are lit, light reaches the edges too; the topic continents are not fully lit.〔2026-12-11 修订：原句没提猫头鹰必亮的深度（≥ 65），且「暗」比规则保证的「广度 < 60」说得重。〕
 - **第一探 / First expedition：** 推一个普通人的亲历讲述（非专家、非冷门题材），练「听人说话」。/ A first-person account by an ordinary person — practice listening to people, not topics.
 
 ### 4. 狐狸 Fox — 稀有度 8%
@@ -407,7 +407,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **Verdict EN:** Wherever there's a gap, you slip through it. The unfamiliar doesn't scare you; neither does disagreement. You were born bubble-proof. Your friends think you know everything — only you know you know most of it just up to the doorway.
 - **强项 / Strengths：** 新奇与异见双高、灵活、好奇心真 / novelty and dissent both high, flexible, genuinely curious
 - **盲区 / Blind spot：** 站定。什么都能理解的结果，是什么都不肯选边、不肯深耕。你的地图全是路，没有家。/ Commitment. Understanding everything can mean never standing anywhere or tending one patch. Your map is all roads and no home.
-- **地图初始形态 / Initial map：** 线路四通八达，但没有一个节点特别亮。/ Routes everywhere; no single node shines.
+- **地图初始形态 / Initial map：** 边缘地带和对岸都亮着，主题大陆也至少半亮——这是一张路很多的地图。/ The edges and the opposite shore lit, the topic continents at least half-lit — a map with many roads.〔2026-12-11 修订：原句「没有一个节点特别亮」与狐狸的判定规则（新奇 ≥ 70、异见 ≥ 65，即这两座岛必亮）矛盾；同日第二稿去掉了「没有一处挖得深」，因为规则不限制深度。〕
 - **第一探 / First expedition：** 推一个需要表态的题：看完必须选「我认同 / 我不认同」并写一句理由，练落脚。/ A piece that demands a stance: agree or disagree, in one written sentence — practice landing.
 
 ### 5. 蚂蚁 Ant — 稀有度 16%
@@ -416,7 +416,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **Verdict EN:** Your information world is impeccably organized: you know everything in your group, miss nothing in your field, and show up first when someone nearby is in trouble. Your diligence is beyond reproach — it's just that beyond the anthill, there's a whole summer.
 - **强项 / Strengths：** 近距离信息最灵、可靠、社群信任高 / unmatched nearby intelligence, reliability, community trust
 - **盲区 / Blind spot：** 远方与异见。群外的人过着什么日子、群里共识之外的说法，你的世界里几乎没有入口。/ Distance and dissent. How people outside the group live, and what is said beyond the group's consensus, barely have a door into your world.
-- **地图初始形态 / Initial map：** 中心一小圈极亮，边缘陡然全黑，像一座岛的夜灯。/ A tiny, bright center; darkness falling off a cliff at the edges.
+- **地图初始形态 / Initial map：** 可见范围收得很近，对岸尚未完全点亮。/ The visible radius is pulled in close; the opposite shore is not fully lit.〔2026-12-11 修订：原句「边缘陡然全黑」说新奇耐受在雾里，判定规则只看远望 ≤ 35、异见 ≤ 50，不限制新奇。〕
 - **第一探 / First expedition：** 推蚁丘外「一条街」的东西：同城但不同人群的生活（比如夜班司机），距离 1 步，不吓人。/ One street beyond the hill: life of a different crowd in the same city — one step away, not scary.
 
 ### 6. 候鸟 Migrant Bird — 稀有度 7%
@@ -425,7 +425,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **Verdict EN:** Your attention migrates with seasons and great events: wherever there's a war, an election, a breakthrough, you've flown in for a look. Your world map is the most complete of anyone's — except for the small patch right under your feet.
 - **强项 / Strengths：** 远望极高、全球感、议题感强 / exceptional reach, global sense, issue awareness
 - **盲区 / Blind spot：** 落地。远方的苦难你如数家珍，身边人的生活你一知半解；大叙事很满，小日子很空。/ Landing. You can recite distant suffering in detail and know surprisingly little about the lives around you; big narratives full, small days empty.
-- **地图初始形态 / Initial map：** 远处大陆都亮着，正中心（本地与身边）是一块安静的雾。/ Distant continents lit; the very center — local, nearby — a quiet fog.
+- **地图初始形态 / Initial map：** 可见范围一直亮到远处，主题大陆也至少半亮。/ The visible radius is lit far out, and the topic continents are at least half-lit.〔2026-12-11 修订：原句「远处大陆都亮着」可以读成五座岛都亮，判定规则只保证远望 ≥ 75、广度 ≥ 60。〕
 - **第一探 / First expedition：** 推本地题：你自己城市里一个正在消失的老行当，练「低头看」。/ A local story: a vanishing old trade in your own city — practice looking down.
 
 ### 7. 井蛙学者 The Frog Scholar — 稀有度 6%
@@ -434,7 +434,7 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **Verdict EN:** Credit first: your well is genuinely deep. In your field, verification, grind, patience — you have them all. There's just one problem: the mouth of a well is only so wide, and it's been a long time since you looked up. You've half forgotten there's a sky.
 - **强项 / Strengths：** 深度全场最高、专业可靠、能成事 / the deepest digger of all, professionally solid, gets things done
 - **盲区 / Blind spot：** 井口之外的一切：相邻学科、普通人的世界、和你领域无关的美。你的风险不是无知，是「以为外面没有值得看的」。/ Everything beyond the well's mouth: neighboring fields, ordinary people's worlds, beauty unrelated to your work. Your risk isn't ignorance — it's assuming there's nothing worth seeing out there.
-- **地图初始形态 / Initial map：** 一个点亮到发白，其余整张图是雾——反差全场最大，所以这一型的地图最有冲击力。/ One point lit white-hot; the rest of the map fog — the strongest contrast of any type, which makes this map the most striking.
+- **地图初始形态 / Initial map：** 深处亮着，主题大陆还在雾里，边缘地带尚未完全点亮。/ The depths are lit; the topic continents are in fog, and the edges are not fully lit.〔2026-12-11 修订：原句「其余整张图是雾」说异见和远望也在雾里，判定规则只限制广度 ≤ 35、新奇 ≤ 45；同日第二稿去掉「反差全场最大」，规则不保证井蛙的分差比别的类型大（蜂鸟可以更大）。〕
 - **第一探 / First expedition：** 只推相邻学科（距离 1 步）：物理学家推一篇天文学史，程序员推一篇语言学趣谈。绝不能第一步就空降远方。/ A neighboring field only, one step away — never airdrop a Frog Scholar into the far distance on day one.
 
 ### 8. 水獭 Otter — 稀有度 25%
@@ -443,9 +443,9 @@ Each animal: verdict (result-page copy), strengths, blind spot (the gentle sting
 - **Verdict EN:** You're the healthiest type here: you pick everything up and play with it — deep or shallow, near or far, agreeable or not. Your problem is equally gentle: your curiosity is spread so evenly that your map is all shallows and meadows, with no mountain of your own.
 - **强项 / Strengths：** 五维均衡、心态开放、最不容易被茧困住 / balanced on all five dimensions, open, the hardest to trap in a bubble
 - **盲区 / Blind spot：** 主轴。什么都喜欢的人，最难回答「你最在乎什么」。/ A main axis. People who like everything struggle to answer "what do you care about most?"
-- **地图初始形态 / Initial map：** 大面积半亮，雾很少，但也没有特别亮的点。/ Broadly half-lit, little fog, no brilliant point.
+- **地图初始形态 / Initial map：** 五座岛都半亮，没有全雾，也没有完全点亮的岛。/ All five islands are half-lit; none is fully fogged or fully lit.〔2026-12-11 修订：原句「大面积半亮，雾很少」。这段只在五维都半亮时显示，改为直说。〕
 - **第一探 / First expedition：** 不推远方，推深度：在你最常看的主题里读一篇最硬的长文，挖出你的第一座山。/ Not distance — depth: the hardest long read inside your favorite topic, to start your first mountain.
-- **变体 / Variants（实现在 `data.js` 的 `LOW_OTTER`、`PEAK_OTTER`、`ALL_LIT_OTTER`，由 `scoring.resultCopy` 选用）：** 水獭是兜底类型，上面这套文案只对「均衡型」（没有点亮的岛、平均不低于 45）成立。① 低档水獭（平均 < 45、无岛点亮）用 `LOW_OTTER`，说明是暂时归类。② **有亮岛的水獭**（任一维 ≥ 65、不是五维全亮）用 `PEAK_OTTER`〔2026-12-10 新增〕：判词点名已点亮的维度（{peak}，一处 / 几处分单复数），地图形状逐一写出哪些点亮、哪些半亮、哪些在雾里；盲区与第一探指向分数最低的一维（{low}），只有它低于 45 才叫「雾最浓」，否则叫「最暗、还只是半亮」；不再说「没有一座你自己的山」，也不声称本周探险就是为它挑的。模拟答卷里 666 个水獭有 664 个属于这一种。③ **五维全亮的水獭**用 `ALL_LIT_OTTER`：没有雾，行动单是守成单。/ Otter is the fallback type; the copy above only fits a balanced profile. Low profiles use `LOW_OTTER`; an Otter with some (not all) dimensions ≥ 65 uses `PEAK_OTTER` (added 2026-12-10): it names the lit dimensions (singular/plural), lists each island's real state on the map, and calls the weakest dimension "foggiest" only when it is below 45, otherwise "dimmest, only half-lit"; an all-lit Otter uses `ALL_LIT_OTTER`. In the simulation, 664 of 666 Otters had a lit island.
+- **变体 / Variants（实现在 `data.js` 的 `LOW_OTTER`、`UNEVEN_OTTER`、`PEAK_OTTER`、`ALL_LIT_OTTER`，由 `scoring.resultCopy` 选用）：** 水獭是兜底类型，上面这套文案只对「均衡型」成立——五维都在 45–64（全部半亮，没有亮岛也没有雾）。其余水獭按真实的岛屿状态选文案，地图形状一律逐岛写出哪些点亮、哪些半亮、哪些在雾里：① 低档水獭（平均 < 45、无岛点亮）用 `LOW_OTTER`，说明是暂时归类；② **没有亮岛、平均 ≥ 45 但有雾**的用 `UNEVEN_OTTER`〔2026-12-11 新增：原先会拿到「同意的反对的，你都不排斥」，与在雾里的那一维矛盾〕：强项点名离点亮线最近的一维（并列时全部点名），第一探只从雾最浓的一维开始；③ **有亮岛**（任一维 ≥ 65、非五维全亮）用 `PEAK_OTTER`〔2026-12-10 新增〕：判词点名已点亮的维度（一处 / 几处分单复数），盲区与第一探指向分数最低的一维（并列最低时全部点名），只有它低于 45 才叫「雾最浓」，否则叫「最暗、还只是半亮」；模拟答卷里 666 个水獭有 664 个属于这一种；④ **五维全亮**用 `ALL_LIT_OTTER`：没有雾，行动单是守成单。`test.mjs` 在 32768 组分数网格上核对：选中的变体、每座岛在地图形状里写的状态（中英文）、「雾 / 雾最浓」只在真有雾时出现、盲区恰好点名所有并列最低的维度。行动单分别说明测评时并列最弱的区域（有雾才说「雾最浓」，五维同分时直说同分）和本周仍可用行动实际覆盖的区域；行动池耗尽时明确提示无可选行动。各类型的「地图初始形态」仅写规则保证的状态，移除无法保证的全场最强反差、局部熟悉程度及未测量的维度比较；`test.mjs` 锁定中英文文案与对应 SPEC 小节及规则契约，并用 18⁵ 组分数核对。/ Otter is the fallback type; the copy above only fits a balanced profile (all five dimensions 45–64). Every other Otter gets copy that follows the real island states, with the map shape listed island by island: `LOW_OTTER` (average < 45, nothing lit), `UNEVEN_OTTER` (nothing lit, average ≥ 45, some fog; added 2026-12-11), `PEAK_OTTER` (some but not all lit; "foggiest" only below 45), `ALL_LIT_OTTER`. Ties for lowest (or highest) are all named. `test.mjs` checks, over a 32,768-profile grid, the variant chosen, each island's state in the map shape (zh and en), that fog is only mentioned when there is fog, and that the blind spot names exactly the tied-lowest dimensions; the action list distinguishes assessment minima from actual remaining action targets (saying so plainly when all five tie) and reports an empty pool. The analysis card's strongest / weakest lines also name every tie and follow the island's real state (see ANALYSIS.md §2). The bilingual typical-map copy is checked against its corresponding SPEC section and an explicit claim contract, verified over 18⁵ profiles.
 
 ---
 

@@ -425,60 +425,96 @@
     return { generation: generation, read: read, write: write, remove: remove, clear: clear };
   }
 
-  /* Otter is the fallback type; its own copy describes a balanced map with
-   * nothing lit. A low profile, an all-lit map and an Otter with some lit
-   * islands each get copy whose every claim follows the actual island
-   * states (lit >= 65, half 45-64, fog < 45). */
-  function hasPeak(scores) { return DIMS.some(function (d) { return scores[d] >= 65; }); }
-  function joinDims(list, loc) {
-    var names = list.map(function (d) { return data.UI[loc].dims[d]; });
+  /* Otter is the fallback type. Its own copy describes a balanced map:
+   * every island half-lit. Every other Otter (low profile, some fog, some or
+   * all islands lit) gets copy whose claims follow the actual island states
+   * (lit >= 65, half 45-64, fog < 45); its map shape is listed island by
+   * island. */
+  function joinNames(names, loc) {
     if (loc === "zh") return names.join("、");
     return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
   }
-  function resultCopy(r) {
-    var animal = data.ANIMALS[r.animal];
-    if (r.animal !== "otter") return animal;
-    if (isLowProfile(r.scores)) return Object.assign({}, animal, data.LOW_OTTER, { personal: true });
-    if (!hasPeak(r.scores)) return animal;
-    var sc = r.scores, desc = sortedDims(sc, false), low = sortedDims(sc, true)[0];
-    var lit = desc.filter(function (d) { return sc[d] >= 65; });
-    var half = desc.filter(function (d) { return sc[d] >= 45 && sc[d] < 65; });
-    var fog = desc.filter(function (d) { return sc[d] < 45; });
-    function each(pick) {
+  function joinDims(list, loc) { return joinNames(list.map(function (d) { return data.UI[loc].dims[d]; }), loc); }
+  /* every dimension tied for the lowest (or highest) score, in DIMS order */
+  function tiedAt(scores, which) {
+    var v = Math[which].apply(null, DIMS.map(function (d) { return scores[d]; }));
+    return DIMS.filter(function (d) { return scores[d] === v; });
+  }
+  /* Assessment baseline, independent of which library actions remain.
+   * Include every tied weakest island and its real state. */
+  function weakestNote(scores) {
+    var dims = tiedAt(scores, "min");
+    return { dims: dims, state: mapState(scores[dims[0]]) };
+  }
+
+  /* The analysis card's strongest / weakest lines. Every tied dimension is
+   * named, and the wording follows that island's real state: a fog island is
+   * never "high ground", a half-lit or lit one never "the foggiest". `strong`
+   * replaces the strongest templates (the low Otter has its own). */
+  function extremeLines(scores, strong) {
+    var T = data.ANALYSIS.templates, hi = tiedAt(scores, "max"), lo = tiedAt(scores, "min");
+    function line(tpl, dims) {
       var o = {};
       ["zh", "en"].forEach(function (loc) {
-        o[loc] = pick(loc).replace("{peak}", joinDims(lit, loc)).replace("{low}", joinDims([low], loc));
+        o[loc] = tpl[loc].replace("{dims}", joinDims(dims, loc)).replace("{score}", scores[dims[0]]);
       });
       return o;
     }
-    /* personal: the map shape describes this person's map, not the type's */
-    var out = Object.assign({}, animal, { personal: true }), A = data.ALL_LIT_OTTER, P = data.PEAK_OTTER;
-    if (lit.length === DIMS.length) {
-      Object.keys(A).forEach(function (k) { out[k] = each(function (loc) { return A[k][loc]; }); });
-      return out;
+    function count(dims) { return dims.length > 1 ? "many" : "one"; }
+    if (hi.length === DIMS.length) return [line(T.even, hi)];
+    return [line((strong || T.strongest[mapState(scores[hi[0]])])[count(hi)], hi),
+            line(T.weakest[mapState(scores[lo[0]])][count(lo)], lo)];
+  }
+
+  function resultCopy(r) {
+    var animal = data.ANIMALS[r.animal];
+    if (r.animal !== "otter") return animal;
+    var sc = r.scores, desc = sortedDims(sc, false), low = tiedAt(sc, "min"), top = tiedAt(sc, "max");
+    var lit = desc.filter(function (d) { return sc[d] >= 65; });
+    var half = desc.filter(function (d) { return sc[d] >= 45 && sc[d] < 65; });
+    var fog = desc.filter(function (d) { return sc[d] < 45; });
+    if (!lit.length && !fog.length) return animal; // the balanced Otter the type's copy describes
+    var P = data.PEAK_OTTER;
+    function each(pick) {
+      var o = {};
+      ["zh", "en"].forEach(function (loc) {
+        o[loc] = pick(loc).replace("{peak}", joinDims(lit, loc))
+          .replace("{low}", joinDims(low, loc)).replace("{top}", joinDims(top, loc));
+      });
+      return o;
     }
-    var band = sc[low] < 45 ? "fog" : "half";
+    /* this person's map, island by island */
+    var mapShape = each(function (loc) {
+      var parts = [];
+      [["lit", lit], ["half", half], ["fog", fog]].forEach(function (x) {
+        if (x[1].length) parts.push(P.map[x[0]][loc].replace("{dims}", joinDims(x[1], loc)));
+      });
+      return parts.join(P.map.sep[loc]) + P.map[lit.length ? "end" : "endNoLit"][loc];
+    });
+    /* personal: the map shape describes this person's map, not the type's */
+    var out = Object.assign({}, animal, { personal: true });
+    function copyAll(src) { Object.keys(src).forEach(function (k) { out[k] = each(function (loc) { return src[k][loc]; }); }); }
+    if (isLowProfile(sc)) { Object.assign(out, data.LOW_OTTER); out.map_shape = mapShape; return out; }
+    if (lit.length === DIMS.length) { copyAll(data.ALL_LIT_OTTER); return out; }
+    if (!lit.length) { copyAll(data.UNEVEN_OTTER); out.map_shape = mapShape; return out; }
+    var band = sc[low[0]] < 45 ? "fog" : "half";
     out.tagline = P.tagline;
     out.verdict = each(function (loc) { return P.verdict[lit.length > 1 ? "many" : "one"][loc]; });
     out.strengths = each(function (loc) { return P.strengths[loc]; });
     out.blindspot = each(function (loc) { return P.blindspot[band][loc]; });
     out.first_step = each(function (loc) { return P.first_step[band][loc]; });
-    out.map_shape = each(function (loc) {
-      var parts = [];
-      [["lit", lit], ["half", half], ["fog", fog]].forEach(function (x) {
-        if (x[1].length) parts.push(P.map[x[0]][loc].replace("{dims}", joinDims(x[1], loc)));
-      });
-      return parts.join(P.map.sep[loc]) + P.map.end[loc];
-    });
+    out.map_shape = mapShape;
     return out;
   }
+
 
   return {
     weeklyStart: weeklyStart, normalizeKeepCompletions: normalizeKeepCompletions,
     localRecords: localRecords, resultCopy: resultCopy,
     MAX: MAX, computeResult: computeResult, assignAnimal: assignAnimal, scoreBreakdown: scoreBreakdown,
     VERSION: VERSION, versionOf: versionOf, questionsFor: questionsFor, revisionsAfter: revisionsAfter,
-    rescore: rescore, leadingDims: leadingDims, joinDims: joinDims, hasPeak: hasPeak,
+    rescore: rescore, leadingDims: leadingDims, joinDims: joinDims, joinNames: joinNames, weakestNote: weakestNote,
+    extremeLines: extremeLines,
     bandOf: bandOf, mapState: mapState, mapLevel: mapLevel, ACTED_BONUS: ACTED_BONUS,
     isLowProfile: isLowProfile, sortedDims: sortedDims, actionListFor: actionListFor,
     expeditionFor: expeditionFor, actedDims: actedDims, migrateLegacyActions: migrateLegacyActions,

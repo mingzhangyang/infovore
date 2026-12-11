@@ -72,7 +72,9 @@ export function runAppRegressions({ S, data, assert, fallback, fallbackAnswers, 
   const escaped = s => s.replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   for (const loc of ["zh", "en"]) {
     a.click("lang-" + loc);
-    assert(["map_shape", "verdict", "strengths", "blindspot", "first_step"].every(f => a.view("result").innerHTML.includes(escaped(data.LOW_OTTER[f][loc]))), "rendered low Otter fields in " + loc);
+    const lowCopy = S.resultCopy(result);
+    assert(["verdict", "strengths", "blindspot", "first_step"].every(f => a.view("result").innerHTML.includes(escaped(data.LOW_OTTER[f][loc]))) &&
+      a.view("result").innerHTML.includes(escaped(lowCopy.map_shape[loc])), "rendered low Otter fields in " + loc);
   }
   const check = a.actions()[0], id = check.getAttribute("data-item");
   check.checked = true; check.handlers.change();
@@ -192,7 +194,7 @@ export function runRescoreRegression({ S, data, assert, t0, answers }) {
 
 /* Keep assessment copy separate from action-brightened levels, and exercise
  * the actual migration-card function with the mixed-version Ant fixture. */
-export function runMapAndShareRegression({ S, data, assert, t0, antAnswers }) {
+export function runMapAndShareRegression({ S, data, library, assert, t0, antAnswers }) {
   const values = new Map(), clock = { now: t0 + S.DAY };
   const storage = { getItem: k => values.get(k) ?? null, setItem: (k,v) => values.set(k,v), removeItem: k => values.delete(k) };
   const scores = { breadth: 55, depth: 69, novelty: 55, dissent: 55, reach: 36 };
@@ -216,6 +218,45 @@ export function runMapAndShareRegression({ S, data, assert, t0, antAnswers }) {
     const undo = tab.actions().find(n => n.getAttribute("data-item") === id);
     undo.checked = false; undo.handlers.change();
     assert(shape() === initial && reachRow().includes("state-fog"), "undo restores fog without changing assessment copy in " + loc);
+  }
+
+  /* Assessment minima and actual weekly targets are different facts. */
+  const esc = x => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const tied = { breadth: 66, depth: 50, novelty: 50, dissent: 50, reach: 50 };
+  const minima = ["depth", "novelty", "dissent", "reach"];
+  const retired = dims => Object.fromEntries(dims.flatMap(d => library.ACTIONS[d].map(it => [it.id, t0 + S.DAY])));
+  clock.now = t0 + 8 * S.DAY; // prior-week completions have retired
+  const cases = [
+    ["fog", scores, "assessmentFog", ["reach"], {}, ["a:reach:1", "a:reach:2", "a:breadth:1"]],
+    ["four-way tie", tied, "assessmentDim", minima, {}, ["a:depth:1", "a:depth:2", "a:novelty:1"]],
+    ["first pool exhausted", tied, "assessmentDim", minima, retired(["depth"]), ["a:novelty:1", "a:novelty:2", "a:novelty:3"]],
+    ["all lowest pools exhausted", tied, "assessmentDim", minima, retired(minima), ["a:breadth:1", "a:breadth:2", "a:breadth:3"]],
+    ["all pools exhausted", tied, "assessmentDim", minima, retired(data.DIMENSIONS), []],
+    ["all five tied", { breadth: 50, depth: 50, novelty: 50, dissent: 50, reach: 50 }, "assessmentEven", data.DIMENSIONS, {}, ["a:breadth:1", "a:breadth:2", "a:depth:1"]]
+  ];
+  for (const [label, sc, key, dims, done, expectedIds] of cases) {
+    values.clear();
+    values.set("infovore.result", JSON.stringify({ animal: S.assignAnimal(sc), scores: sc, v: S.VERSION, ts: t0 }));
+    values.set("infovore.done", JSON.stringify(done));
+    const noteTab = openTab(S, data, storage, clock);
+    noteTab.click("btn-resume");
+    const targetDims = [...new Set(expectedIds.map(id => id.split(":")[1]))];
+    for (const loc of ["zh", "en"]) {
+      noteTab.click("lang-" + loc);
+      const q = loc === "zh" ? ["「", "」"] : ["\u201c", "\u201d"];
+      const names = ds => S.joinNames(ds.map(d => q[0] + data.UI[loc].map.regions[d].name + q[1]), loc);
+      const copy = data.UI[loc].library;
+      const want = copy[key].replace("{regions}", names(dims)) + (loc === "zh" ? "" : " ") +
+        (targetDims.length ? copy.actionTargets.replace("{regions}", names(targetDims)) : copy.actionsEmpty);
+      const ids = noteTab.actions().map(n => n.getAttribute("data-item"));
+      assert(JSON.stringify(ids) === JSON.stringify(expectedIds), "rendered action IDs: " + label + " (" + loc + ")");
+      assert(noteTab.view("result").innerHTML.includes('<p class="note">' + esc(want) + "</p>"), "action list assessment and actual targets: " + label + " (" + loc + ")");
+      if (label === "fog" || label === "four-way tie") {
+        const lines = [...noteTab.view("result").innerHTML.matchAll(/<p class="analysis-line">(.*?)<\/p>/g)].map(m => m[1]);
+        assert(JSON.stringify(lines) === JSON.stringify(S.extremeLines(sc).map(l => esc(l[loc]))) && (label === "fog" || lines[1].includes(loc === "zh" ? "并列最薄" : " tie for the thinnest")),
+          "analysis card renders the tie-aware strongest / weakest lines: " + label + " (" + loc + ")");
+      }
+    }
   }
 
   const old = { ...S.computeResult(antAnswers, 1), ts: t0 - 40 * S.DAY };
